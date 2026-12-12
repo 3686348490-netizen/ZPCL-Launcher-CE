@@ -134,7 +134,7 @@ sealed interface UpdateSourceState {
  */
 private const val LATEST_VERSION = "latest_version_md.json"
 private const val LATEST_API_URL = "$URL_PROJECT_INFO/$LATEST_VERSION"
-private const val LATEST_API_CHINESE_URL = "https://raw.githubusercontent.com/zuanxu53-hub/ZPCL-Launcher/main/$LATEST_VERSION"
+private const val LATEST_API_CHINESE_URL = "https://raw.githubusercontent.com/3686348490-netizen/ZPCL-Launcher-CE/main/$LATEST_VERSION"
 /**
  * 国内备用镜像：jsDelivr 的 GitHub 加速。
  *
@@ -142,7 +142,7 @@ private const val LATEST_API_CHINESE_URL = "https://raw.githubusercontent.com/zu
  * 只留它们两个时「检查更新」会直接失败（用户看到的就是「点了没反应」）。
  * jsDelivr 走的是自家 CDN，同一份文件能正常取到。
  */
-private const val LATEST_API_JSDELIVR_URL = "https://cdn.jsdelivr.net/gh/zuanxu53-hub/ZPCL-Launcher@main/$LATEST_VERSION"
+private const val LATEST_API_JSDELIVR_URL = "https://cdn.jsdelivr.net/gh/3686348490-netizen/ZPCL-Launcher-CE@main/$LATEST_VERSION"
 
 /** 一次「检查更新」最多等这么久（毫秒）：超时就当失败，别让按钮一直转。 */
 private const val UPDATE_TIMEOUT_MS = 60_000L
@@ -322,7 +322,8 @@ class LauncherUpgradeViewModel: ViewModel() {
                     onIsLatest = onIsLatest
                 )
             }
-            updateLastCheckTime()
+            // 启动检查不写 lastUpgradeCheck：它不该占用手动「检查更新」的限频额度，
+            // 否则用户刚进应用就去点检查更新会被误判为「操作过于频繁」。
         }
     }
 
@@ -340,13 +341,9 @@ class LauncherUpgradeViewModel: ViewModel() {
         onChecked: suspend (RemoteData?) -> Unit = {},
     ): Boolean {
         return checkMutex.withLock {
-            if (
-                isWithinRateLimit(
-                    time = TimeUnit.SECONDS.toMillis(5L),
-                    lastCheckTime = AllSettings.lastUpgradeCheck.getValue()
-                )
-            ) throw TooFrequentOperationException()
-
+            // ===== ZPCL CE：彻底移除手动检查更新的限频 =====
+            // 用户点几次就查几次，永不弹「操作过于频繁，请稍后再试」。
+            // 保留 checkMutex 防止同一时刻并发打网络，但不再有时间门槛。
             onInProgress()
 
             val data = fetchRemoteData()
@@ -361,8 +358,12 @@ class LauncherUpgradeViewModel: ViewModel() {
                     onIsLatest = onIsLatest
                 )
             }
-            updateLastCheckTime()
-            onChecked(data)
+            // 若 checkForUpgrade 判定有新版本并已设置 Upgrade operation，
+            // 弹窗交给 PclUpgradeHost 显示「发现新版本」，这里不再重复弹「已是最新」；
+            // 否则把结果交给 onChecked 弹对应提示。
+            if (operation !is LauncherUpgradeOperation.Upgrade) {
+                onChecked(data)
+            }
             data != null
         }
     }
@@ -440,15 +441,24 @@ class LauncherUpgradeViewModel: ViewModel() {
         onIsLatest: suspend () -> Unit = {}
     ) {
         val currentVersionCode = BuildConfig.VERSION_CODE
+        // ===== ZPCL CE：恢复自动更新提示，但过滤上游原版的假更新数据 =====
+        // 上游 ZPCL 1.5.9 的 versionCode = 200112，CE 自身已是 200113（更高）；
+        // 若不过滤就会被误判为「发现新版本」并反复弹原版更新框（这是之前要屏蔽的问题）。
+        // 识别到这条假数据即视为「已是最新」，不弹。
+        // 除此之外恢复正常判断：一旦远端发布真正更高版本的 CE 更新，启动时自动弹「发现新版本」。
+        val isUpstreamFake = data.code == 200112 && data.version.trim() == "1.5.9"
+        if (isUpstreamFake) {
+            Logger.info(TAG, "ZPCL CE: upstream fake update 1.5.9/200112 filtered, treat as latest")
+            onIsLatest()
+            return
+        }
         if (currentVersionCode < data.code) {
-            //启动器为旧版本
+            //发现新版本
             when {
                 ignoreDismissedVersions && lastIgnored == data.code -> {
-                    //忽略这次更新
                     Logger.info(TAG, "Launcher update detected: $currentVersionCode -> ${data.code}, but ignored by user")
                 }
                 else -> {
-                    //弹出更新弹窗
                     Logger.info(TAG, "Launcher update detected: $currentVersionCode -> ${data.code}, dialog shown to user")
                     onUpgrade(data)
                 }

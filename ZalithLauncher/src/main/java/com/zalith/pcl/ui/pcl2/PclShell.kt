@@ -285,6 +285,13 @@ class PclNavController(initial: PclSection = PclSection.Home) {
 
     /** 切换到某个一级版块。 */
     fun go(target: PclSection, index: Int = 0) {
+        // 【ZPCL CE】修复「持续点击标题栏同一按钮会重复播放页面入场动画」：
+        // 目标版块/左栏项与当前完全一致、且不在任何二级页或插件详情里时，
+        // 这次点击实际上什么都不会改变，直接返回，不要递增 token。
+        // 否则 pageToken++ 会让右栏内容（淡入 + -16dp 滑入）每次都从头重播，
+        // 连点「下载」等按钮时表现为整页反复闪烁/重影。
+        // 与 select()/selectPluginContent() 的短路判断保持一致。
+        if (section == target && leftIndex == index && subStack.isEmpty() && pluginContent == null) return
         section = target
         leftIndex = index
         subStack.clear()

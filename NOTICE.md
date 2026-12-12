@@ -1,9 +1,9 @@
 # NOTICE — 修改声明与来源
 
-## 本次分发版本：ZPCL Launcher CE（1.7.1）
+## 本次分发版本：ZPCL Launcher CE（1.7.2）
 
 - **分发名称**：ZPCL Launcher CE（短名 ZPCL CE），**非官方修改版**，与上游各项目均无隶属或背书关系。
-- **版本号**：1.7.1（versionCode 200111）。
+- **版本号**：1.7.2（versionCode 200113）。
 - **本仓库**：<https://github.com/3686348490-netizen/ZPCL-Launcher-CE>。
 - **直接上游**：ZPCL Launcher **1.5.9（versionCode 200112）** — <https://github.com/zuanxu53-hub/ZPCL-Launcher>；再上游为 Zalith Launcher 2。本版在其源码基础上继续修改，完整保留下列上游版权与许可声明链。
 - **许可证**：本项目按 **GNU GPLv3** 分发，全文见 [LICENSE](LICENSE)。任何再分发都必须随附本许可证与修改声明，并以 GPLv3 开源对应的完整对应源码。
@@ -17,11 +17,11 @@
 | 界面 | 下载页左栏图标（整合包等）尺寸与对齐校正、设置页左栏分组与「关于」分组、软件信息命名、五类资源搜索页版式 |
 | 稳定性 | 修复重命名版本、手动安装 Forge/NeoForge/Fabric/LiteLoader 时的闪退 |
 | 扩展 | 插件商店入口、工具页「联机」改为「大厅」并加副标题、社区资源图标复刻 |
-| 版本 | 相对原版 ZPCL Launcher 1.5.9，版本号变更为 1.7.1；更新提示文案与原版保持同步 |
+| 版本 | 相对原版 ZPCL Launcher 1.5.9，版本号变更为 1.7.2（200113）；更新检查改用 CE 自有 GitHub 更新源 |
 
 ### 对应源码（GPLv3 §1、§6）
 
-本源码归档即上述 **ZPCL Launcher CE v1.7.1** 安装包所对应的完整开发源码，包含构建所需的脚本、资源、原生库与 `.aar` 依赖。归档**不含**任何签名私钥或项目专用凭据（如 `local.properties`、`*.jks`、`*.keystore`、各类 API 口令）；构建时请自行配置本机 Android SDK/NDK 路径与自有签名。不得据此归档认定其与其它版本 APK 对应。
+本源码归档即上述 **ZPCL Launcher CE v1.7.2** 安装包所对应的完整开发源码，包含构建所需的脚本、资源、原生库与 `.aar` 依赖。归档**不含**任何签名私钥或项目专用凭据（如 `local.properties`、`*.jks`、`*.keystore`、各类 API 口令）；构建时请自行配置本机 Android SDK/NDK 路径与自有签名。不得据此归档认定其与其它版本 APK 对应。
 
 ---
 

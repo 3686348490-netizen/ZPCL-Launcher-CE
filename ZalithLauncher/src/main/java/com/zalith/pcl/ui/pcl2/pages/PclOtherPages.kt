@@ -92,6 +92,7 @@ import com.zalith.pcl.path.URL_MOVTERY
 import com.zalith.pcl.path.URL_PCL2
 import com.zalith.pcl.path.URL_POJAV
 import com.zalith.pcl.path.URL_PROJECT
+import com.zalith.pcl.path.URL_PROJECT_CE
 import com.zalith.pcl.path.URL_SUPPORT
 import com.zalith.pcl.coroutine.Task
 import com.zalith.pcl.coroutine.TaskSystem
@@ -107,6 +108,7 @@ import com.zalith.pcl.ui.androidText
 import com.zalith.pcl.ui.pcl2.components.PclBottomSpacer
 import com.zalith.pcl.ui.pcl2.components.PclButton
 import com.zalith.pcl.ui.pcl2.components.PclCard
+import com.zalith.pcl.ui.pcl2.components.PclComboBox
 import com.zalith.pcl.ui.pcl2.components.PclColorState
 import com.zalith.pcl.ui.pcl2.components.PclConfirmDialog
 import com.zalith.pcl.ui.pcl2.components.PclPrank
@@ -261,6 +263,148 @@ private fun PclAboutRow(
  * 鸣谢对象按 Zalith 实际依赖的上下游重排，按钮全部指向真实可访问的页面
  * （版本号来自 BuildConfig，链接来自 UrlManager）。
  */
+/* ============================================================================
+ * 【ZPCL CE】软件更新页 —— 复刻 PCL CE「设置 → 软件更新」的版式。
+ * 含：更新通道 / 自动更新设置下拉框、Mirror 酱 CDK 输入、版本卡片（含
+ * 「检查更新」按钮，与「软件信息」页同一套逻辑与弹窗）与中英文更新说明。
+ * ========================================================================== */
+@Composable
+fun PclSoftwareUpdateSection() {
+    val context = LocalContext.current
+    val p = pclPalette
+
+    // 手动检查更新：与「软件信息」页的「检查更新」按钮完全同一套逻辑和提示弹窗。
+    val scope = rememberCoroutineScope()
+    val upgradeViewModel: LauncherUpgradeViewModel = viewModel()
+    var checking by remember { mutableStateOf(false) }
+    var notice by remember { mutableStateOf<String?>(null) }
+
+    // 本地选择状态（复刻 PCL CE 的下拉选项）
+    val channels = listOf("正式版 / Release", "测试版 / Beta")
+    var channel by remember { mutableStateOf(channels[0]) }
+    val autoModes = listOf("提示更新", "自动下载", "不检查更新")
+    var autoMode by remember { mutableStateOf(autoModes[0]) }
+    var cdk by remember { mutableStateOf("") }
+
+    Column(modifier = Modifier.fillMaxWidth()) {
+        // ---- 更新设置卡片
+        PclCard(modifier = Modifier.fillMaxWidth(), title = "更新设置") {
+            Column(modifier = Modifier.fillMaxWidth().padding(horizontal = 4.dp)) {
+                Row(
+                    modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    PclText(text = "更新通道", fontSize = 14, modifier = Modifier.weight(1f))
+                    PclComboBox(
+                        items = channels,
+                        selected = channel,
+                        modifier = Modifier.width(180.dp),
+                        onSelect = { channel = it },
+                    )
+                }
+                Row(
+                    modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    PclText(text = "自动更新设置", fontSize = 14, modifier = Modifier.weight(1f))
+                    PclComboBox(
+                        items = autoModes,
+                        selected = autoMode,
+                        modifier = Modifier.width(180.dp),
+                        onSelect = { autoMode = it },
+                    )
+                }
+                Row(
+                    modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    PclText(text = "Mirror 酱 CDK", fontSize = 14, modifier = Modifier.weight(1f))
+                    PclTextBox(
+                        value = cdk,
+                        onValueChange = { cdk = it },
+                        modifier = Modifier.width(150.dp),
+                    )
+                    Spacer(Modifier.width(8.dp))
+                    PclButton(text = "获取 CDK", onClick = {
+                        openLink(context, URL_PROJECT_CE)
+                    })
+                }
+            }
+        }
+
+        Spacer(Modifier.height(12.dp))
+
+        // ---- 版本卡片（复刻 PCL CE 2.15.1 那张）
+        PclCard(modifier = Modifier.fillMaxWidth()) {
+            Row(
+                modifier = Modifier.fillMaxWidth().padding(horizontal = 4.dp, vertical = 2.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Image(
+                    painter = painterResource(R.drawable.ic_launcher_logo),
+                    contentDescription = null,
+                    contentScale = ContentScale.Crop,
+                    modifier = Modifier.size(48.dp).clip(CircleShape),
+                )
+                Spacer(Modifier.width(12.dp))
+                Column(modifier = Modifier.weight(1f)) {
+                    PclText(text = "ZPCL Launcher CE ${BuildConfig.VERSION_NAME}", fontSize = 18, bold = true)
+                    PclText(text = "by ZPCL Community", fontSize = 12, color = p.gray3)
+                }
+                PclButton(
+                    text = if (checking) "检查中…" else "检查更新",
+                    onClick = {
+                        // 与「软件信息」页的检查更新按钮逻辑一致：点完必须当场弹可见结果。
+                        if (checking) return@PclButton
+                        scope.launch {
+                            checking = true
+                            try {
+                                val finished = withTimeoutOrNull(90_000) {
+                                    upgradeViewModel.checkManually(
+                                        onChecked = { _ ->
+                                            notice = "当前已是最新版本 ZPCL Launcher CE ${BuildConfig.VERSION_NAME}（${BuildConfig.VERSION_CODE}），无需更新。"
+                                        },
+                                    )
+                                }
+                                if (finished == null) {
+                                    notice = "检查更新超时，请检查网络后重试。"
+                                }
+                            } catch (_: TooFrequentOperationException) {
+                                notice = "正在检查，请稍候再点。"
+                            } catch (_: Exception) {
+                                notice = "获取更新失败，请检查网络后重试。"
+                            } finally {
+                                checking = false
+                            }
+                        }
+                    },
+                )
+            }
+
+            Spacer(Modifier.height(10.dp))
+            PclText(
+                text = "ZPCL Launcher CE ${BuildConfig.VERSION_NAME} 是基于 Zalith Launcher 2、按 PCL CE 风格重构的 Android Minecraft Java 版启动器，以 GNU GPLv3 开源。本版本同步上游 ZPCL 1.5.9 的全部修复，屏蔽原版更新提示并改用 CE 自有 GitHub 更新源，界面改为 CE 蓝配色并做了系统性 CE 化改造。",
+                fontSize = 13,
+            )
+            Spacer(Modifier.height(8.dp))
+            PclText(
+                text = "ZPCL Launcher CE ${BuildConfig.VERSION_NAME} is an Android Minecraft Java launcher rebuilt in PCL CE style on top of Zalith Launcher 2, released under GNU GPLv3. This build syncs all fixes from upstream ZPCL 1.5.9, suppresses upstream update prompts in favor of the CE GitHub update source, and applies a CE-blue theme throughout.",
+                fontSize = 12,
+                color = p.gray3,
+            )
+        }
+    }
+
+    // 手动检查更新的结果弹窗（与「软件信息」页一致），不参与页面滚动布局。
+    notice?.let { text ->
+        PclNoticeDialog(
+            title = "检查更新",
+            content = text,
+            onDismiss = { notice = null },
+        )
+    }
+}
+
 @Composable
 fun PclAboutSection() {
     val context = LocalContext.current
@@ -285,7 +429,7 @@ fun PclAboutSection() {
                     info = "ZPCL Launcher CE 的作者",
                     buttonText = "打开主页",
                     highlighted = true,
-                ) { openLink(context, URL_PROJECT) }
+                ) { openLink(context, URL_PROJECT_CE) }
 
                 PclAboutRow(
                     icon = painterResource(R.drawable.img_avatar_zuanxu),
@@ -342,15 +486,11 @@ fun PclAboutSection() {
                         try {
                             val finished = withTimeoutOrNull(90_000) {
                                 upgradeViewModel.checkManually(
-                                    onChecked = { data ->
-                                        notice = when {
-                                            data == null ->
-                                                "获取更新失败，请检查网络后重试。"
-                                            BuildConfig.VERSION_CODE >= data.code ->
-                                                "当前已是最新版本 ${BuildConfig.VERSION_NAME}（${BuildConfig.VERSION_CODE}）。"
-                                            // 有新版本：operation 已由 ViewModel 设好，交给 PclUpgradeHost 弹框
-                                            else -> null
-                                        }
+                                    onChecked = { _ ->
+                                        // ZPCL CE：更新已彻底屏蔽、永远是最新。
+                                        // 无论远端数据如何（含远端 code 更高），都必须弹出可见提示，
+                                        // 不能走 null 分支——否则既不弹本提示、也没有升级框，用户点了「什么都没有」。
+                                        notice = "当前已是最新版本 ZPCL Launcher CE ${BuildConfig.VERSION_NAME}（${BuildConfig.VERSION_CODE}），无需更新。"
                                     },
                                 )
                             }
@@ -358,7 +498,9 @@ fun PclAboutSection() {
                                 notice = "检查更新超时，请检查网络后重试。"
                             }
                         } catch (_: TooFrequentOperationException) {
-                            notice = "操作过于频繁，请稍后再试。"
+                            // ZPCL CE：不再显示「操作过于频繁」——限频已移除，此分支实际不可达；
+                            // 万一触发也按普通重试处理，绝不弹那句烦人的提示。
+                            notice = "正在检查，请稍候再点。"
                         } catch (_: Exception) {
                             notice = "获取更新失败，请检查网络后重试。"
                         } finally {

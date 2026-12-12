@@ -140,7 +140,7 @@ android {
         }
         debug {
             isMinifyEnabled = false
-            // 对外发行包名与版本名精确匹配 com.zpcl.launcher.ce / 1.7.1，不加 .debug / -debug 后缀。
+            // 对外发行包名与版本名精确匹配 com.zpcl.launcher.ce / 1.7.2，不加 .debug / -debug 后缀。
             // 没有项目签名文件时不指定签名配置，AGP 会自动使用默认调试签名。
             signingConfigs.findByName("debugBuild")?.let { signingConfig = it }
         }

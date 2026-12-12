@@ -1,37 +1,37 @@
 {
-  "code": 200112,
-  "version": "1.5.9",
+  "code": 200113,
+  "version": "1.7.2",
   "created_at": "2026-12-12T00:00:00Z",
   "default_cloud_drive": {
     "language": "NULL",
-    "link": "https://zpclce.com",
+    "link": "https://github.com/3686348490-netizen/ZPCL-Launcher-CE",
     "links": []
   },
   "cloud_drives": [
     {
       "language": "zh",
-      "link": "https://zpclce.com",
+      "link": "https://github.com/3686348490-netizen/ZPCL-Launcher-CE",
       "links": []
     },
     {
       "language": "en",
-      "link": "https://zpclce.com",
+      "link": "https://github.com/3686348490-netizen/ZPCL-Launcher-CE",
       "links": []
     }
   ],
   "files": [],
   "default_body": {
     "language": "NULL",
-    "markdown": "这是 **ZPCL Launcher** 的 1.5.9 正式版。\n\n- 版本号：1.5.9（versionCode 200112）\n- 覆盖安装即可升级，包名不变\n\n### 修复\n\n- **修复 Minecraft 26.4 创建着色器管线时崩溃的问题：** 内置 LWJGL 3.4.1 的 libshaderc.so 缺少 SPIRV-Tools 符号。现已换成完整库，覆盖 LWJGL SPV.java 需要的全部 55 个符号（含 spvTargetEnvDescription）。组件版本已更新，下次启动会自动重新解压覆盖旧库，不需要清除数据。\n- 修复调低游戏分辨率后界面被异常放大的问题；自动缩放改为参考窗口尺寸。\n- 修复游戏内鼠标与触控坐标偏移的问题。\n- 渲染器列表补回 MobileGL（arm64）。\n\n官网：https://zpclce.com\n"
+    "markdown": "这是 ZPCL Launcher Community Edition 的 1.7.2 版本。\n\n- 版本：1.7.2（versionCode 200113）\n- 包名：com.zpcl.launcher.ce\n- 覆盖安装即可升级，包名不变\n\n### 本次更新\n- 修复连续点击标题栏同一按钮时页面入场动画反复重播（闪烁/重影）的问题\n- 软件更新页「下载并安装」改为「检查更新」，与软件信息页同一套检查逻辑与弹窗\n- 屏蔽上游原版 ZPCL 的更新提示，更新检查改用 CE 自有 GitHub 仓库\n- 同步上游 ZPCL 1.5.9 的四项修复（着色器、SHA-1 校验、显示布局、MobileGL 渲染器）\n- 全局 CE 蓝配色与 PCL CE 风格界面、标题栏改造\n\n源码：https://github.com/3686348490-netizen/ZPCL-Launcher-CE\n"
   },
   "bodies": [
     {
       "language": "zh",
-      "markdown": "这是 **ZPCL Launcher** 的 1.5.9 正式版。\n\n- 版本号：1.5.9（versionCode 200112）\n- 覆盖安装即可升级，包名不变\n\n### 修复\n\n- **修复 Minecraft 26.4 创建着色器管线时崩溃的问题：** 内置 LWJGL 3.4.1 的 libshaderc.so 缺少 SPIRV-Tools 符号。现已换成完整库，覆盖 LWJGL SPV.java 需要的全部 55 个符号（含 spvTargetEnvDescription）。组件版本已更新，下次启动会自动重新解压覆盖旧库，不需要清除数据。\n- 修复调低游戏分辨率后界面被异常放大的问题；自动缩放改为参考窗口尺寸。\n- 修复游戏内鼠标与触控坐标偏移的问题。\n- 渲染器列表补回 MobileGL（arm64）。\n\n官网：https://zpclce.com\n"
+      "markdown": "这是 ZPCL Launcher Community Edition 的 1.7.2 版本。\n\n- 版本：1.7.2（versionCode 200113）\n- 包名：com.zpcl.launcher.ce\n- 覆盖安装即可升级，包名不变\n\n### 本次更新\n- 修复连续点击标题栏同一按钮时页面入场动画反复重播（闪烁/重影）的问题\n- 软件更新页「下载并安装」改为「检查更新」，与软件信息页同一套检查逻辑与弹窗\n- 屏蔽上游原版 ZPCL 的更新提示，更新检查改用 CE 自有 GitHub 仓库\n- 同步上游 ZPCL 1.5.9 的四项修复（着色器、SHA-1 校验、显示布局、MobileGL 渲染器）\n- 全局 CE 蓝配色与 PCL CE 风格界面、标题栏改造\n\n源码：https://github.com/3686348490-netizen/ZPCL-Launcher-CE\n"
     },
     {
       "language": "en",
-      "markdown": "This is **ZPCL Launcher** 1.5.9, the official build.\n\n- Version: 1.5.9 (versionCode 200112)\n- Installs over the previous build; the package name is unchanged\n\n### Fixes\n\n- **Fixed a crash when creating the shader pipeline in Minecraft 26.4.** The bundled LWJGL 3.4.1 libshaderc.so was missing SPIRV-Tools symbols. It has been replaced with a complete library covering all 55 symbols required by LWJGL SPV.java (including spvTargetEnvDescription). The component version has been bumped, so the old library will be overwritten and re-extracted automatically on next launch; no data wipe is needed.\n- Fixed the interface being abnormally enlarged after lowering the in-game resolution; auto-scaling now uses the reference window size.\n- Fixed the in-game mouse and touch coordinate offset.\n- Added MobileGL (arm64) back to the renderer list.\n\nOfficial site: https://zpclce.com\n"
+      "markdown": "This is ZPCL Launcher Community Edition 1.7.2.\n\n- Version: 1.7.2 (versionCode 200113)\n- Package: com.zpcl.launcher.ce\n- Installs over the previous build; the package name is unchanged\n\n### Changes\n- Fixed repeated page-enter animation (flicker/ghosting) when tapping the same title-bar button repeatedly\n- Software Update page: replaced \"Download & Install\" with \"Check for Updates\", sharing the same check logic and dialog as Software Information\n- Suppressed upstream ZPCL update prompts; checks now use the CE GitHub repository\n- Synced the four fixes from upstream ZPCL 1.5.9\n- CE blue theme and PCL CE style interface\n- Source: https://github.com/3686348490-netizen/ZPCL-Launcher-CE\n"
     }
   ]
 }
