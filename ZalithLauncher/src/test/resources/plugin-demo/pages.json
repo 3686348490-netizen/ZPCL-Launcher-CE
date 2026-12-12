@@ -1,0 +1,191 @@
+{
+  "pages": [
+    {
+      "id": "home",
+      "title": "体检助手",
+      "blocks": [
+        {
+          "type": "notice",
+          "level": "info",
+          "text": "这是一个演示插件：用一个真的能用的小功能，把 1.5.6 新增的积木和动作都跑一遍。"
+        },
+
+        { "type": "subtitle", "text": "这四步能解决九成的「启动器被杀」" },
+        {
+          "type": "steps",
+          "items": ["查电耗", "关电池优化", "加后台白名单", "复测启动"],
+          "current": 1
+        },
+
+        {
+          "type": "quote",
+          "text": "Android 会在内存紧张时优先清理「高耗电 + 无前台界面」的应用。启动游戏时启动器退到后台，正好同时命中两条。"
+        },
+
+        {
+          "type": "list",
+          "ordered": true,
+          "items": [
+            "打开「电池优化」，把启动器设为「不优化」",
+            "在最近任务里给它上锁（各家 ROM 叫法不同：锁定 / 加锁 / 固定）",
+            "允许「自启动」与「后台活动」",
+            "回启动器重新进一次游戏，观察是否还会在一段时间后被断开"
+          ]
+        },
+
+        {
+          "type": "row",
+          "blocks": [
+            {
+              "type": "button",
+              "text": "电池优化",
+              "action": { "type": "system_settings", "which": "battery" }
+            },
+            {
+              "type": "button",
+              "text": "应用设置",
+              "action": { "type": "system_settings", "which": "app" }
+            }
+          ]
+        },
+
+        { "type": "labelled_divider", "text": "当前状态" },
+
+        { "type": "status", "text": "启动器", "package": "com.zpcl.launcher" },
+        { "type": "status", "text": "调试版", "package": "com.zpcl.launcher.debug" },
+        { "type": "status", "text": "Java 21", "package": "com.movtery.java21" },
+
+        { "type": "kv", "key": "插件版本", "value": "1.0.0" },
+        { "type": "kv", "key": "适配启动器", "value": "1.5.6 及以上" },
+        { "type": "badge", "text": "已启用 4 项检查" },
+
+        { "type": "space", "height": 6 },
+
+        {
+          "type": "button",
+          "text": "跑一次自检",
+          "primary": true,
+          "action": { "type": "call", "method": "diagnose" }
+        },
+
+        {
+          "type": "notice",
+          "level": "warn",
+          "text": "自检只读本机信息，不上传任何内容。"
+        },
+
+        { "type": "labelled_divider", "text": "记一下你的服务器" },
+        {
+          "type": "text",
+          "muted": true,
+          "text": "填完点「保存」，值会发给插件自己；下次进来还在（插件存在自己目录里）。"
+        },
+        { "type": "input", "key": "server", "hint": "服务器地址，例如 mc.example.com:25565" },
+        { "type": "input", "key": "note", "hint": "备注（可选）" },
+        {
+          "type": "row",
+          "blocks": [
+            {
+              "type": "button",
+              "text": "保存",
+              "primary": true,
+              "action": { "type": "submit", "method": "save_server" }
+            },
+            {
+              "type": "button",
+              "text": "清空记录",
+              "action": {
+                "type": "dialog",
+                "title": "清空记录？",
+                "text": "会删掉插件保存的服务器地址与备注，不可恢复。",
+                "danger": true,
+                "then": { "type": "call", "method": "clear_server" }
+              }
+            }
+          ]
+        },
+
+        { "type": "subtitle", "text": "症状对照" },
+        {
+          "type": "table",
+          "headers": ["现象", "多半是", "怎么办"],
+          "rows": [
+            ["进游戏几十秒后断开", "启动器被系统清理", "关电池优化 + 加锁"],
+            ["点启动没反应", "内存不足被杀", "降分辨率 / 关后台"],
+            ["下载到一半停了", "息屏断网", "允许后台流量"],
+            ["进世界后卡顿", "GPU 驱动不匹配", "换渲染器试试"]
+          ]
+        },
+
+        { "type": "subtitle", "text": "分享给同好" },
+        {
+          "type": "link",
+          "text": "把这份排查清单发给朋友",
+          "action": {
+            "type": "share",
+            "text": "ZPCL 启动器老被杀？四步搞定：关电池优化 → 最近任务上锁 → 允许自启动 → 复测。"
+          }
+        },
+
+        {
+          "type": "link",
+          "text": "搜索更多教程",
+          "action": { "type": "search", "query": "Android 启动器 后台被杀 保活" }
+        },
+
+        {
+          "type": "checkbox",
+          "text": "四条都做过了，还是被杀",
+          "checked": false,
+          "action": { "type": "mail", "to": "feedback@zpcl.fun", "subject": "启动了还是被杀" }
+        },
+
+        { "type": "space", "height": 10 },
+        {
+          "type": "text",
+          "muted": true,
+          "text": "提示：上面「调试版 / Java 21」两项如果显示未安装，说明你只装了正式版或没装对应的运行库，属于正常情况。"
+        }
+      ]
+    },
+
+    {
+      "id": "packs",
+      "title": "推荐整合包",
+      "blocks": [
+        {
+          "type": "notice",
+          "level": "info",
+          "text": "列表来自插件自己的数据，启动器只负责渲染 —— 它不认识任何具体的包。"
+        },
+        {
+          "type": "version_collection",
+          "title": "按机器挑一个",
+          "method": "list",
+          "detail_method": "details",
+          "groups": ["轻量", "大型"],
+          "group_icons": {
+            "轻量": "pcl_block_grass",
+            "大型": "pcl_block_gold_block"
+          },
+          "options": [
+            { "value": "v8a", "label": "ARM64" },
+            { "value": "v7a", "label": "ARM32" }
+          ]
+        },
+        { "type": "space", "height": 8 },
+        { "type": "code", "text": "整合包装好之后，第一次启动会比较慢，属正常现象。" }
+      ]
+    }
+  ],
+
+  "entries": [
+    {
+      "section": "download",
+      "label": "体检助手",
+      "page": "home",
+      "position": "top",
+      "display": "content"
+    }
+  ]
+}

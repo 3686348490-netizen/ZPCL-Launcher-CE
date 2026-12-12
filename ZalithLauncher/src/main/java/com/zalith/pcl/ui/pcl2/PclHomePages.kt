@@ -1,0 +1,2522 @@
+/*
+ * ZPCL Launcher —— Zalith Launcher 2 的修改版（非官方）。
+ * 上游版权：Copyright (C) 2025 MovTery <movtery228@qq.com> and contributors
+ * 本文件自 2026 年起被修改；修改声明与名称/标识的处理见仓库根目录 NOTICE.md。
+ *
+ * 本程序为自由软件：你可以依据 GNU 通用公共许可证第 3 版（或更高版本）重新发布
+ * 和/或修改它。分发时请保留本声明、上游版权与 LICENSE。
+ */
+
+/*
+ * Zalith Launcher 2 — PCL2 UI port
+ *
+ * 首页（启动页）—— 对应 PCL2 的：
+ *   Pages/PageLaunch/PageLaunchLeft.xaml   + .vb
+ *   Pages/PageLaunch/PageLaunchRight.xaml  + .vb
+ *
+ * 布局分支（PanInput / PanLaunching）、控件尺寸、边距、配色与文案均按原文件还原。
+ * 数据全部来自 Zalith 的真实后端：已安装版本列表、当前版本、当前账户、启动流程与日志。
+ *
+ * This program is free software: you can redistribute it and/or modify
+ * it under the terms of the GNU General Public License as published by
+ * the Free Software Foundation, either version 3 of the License, or
+ * (at your option) any later version.
+ */
+
+package com.zalith.pcl.ui.pcl2
+
+import android.content.Intent
+import android.net.Uri
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.runtime.rememberCoroutineScope
+import com.zalith.pcl.game.account.wardrobe.isSlimModel
+import com.zalith.pcl.game.plugin.ZlPlugin
+import com.zalith.pcl.game.plugin.ZlPluginManager
+import com.zalith.pcl.setting.launcherMMKV
+import com.zalith.pcl.game.account.wardrobe.validateSkinFile
+import com.zalith.pcl.ui.pcl2.data.PclLoginSettings
+import com.zalith.pcl.ui.pcl2.data.PclHomeLoginSettings
+import com.zalith.pcl.ui.pcl2.data.HomeLoginMode
+import com.zalith.pcl.ui.pcl2.data.LITTLESKIN_AUTH_SERVER
+import com.zalith.pcl.ui.pcl2.data.LITTLESKIN_REGISTER_URL
+import com.zalith.pcl.ui.pcl2.data.LITTLESKIN_SERVER_NAME
+import com.zalith.pcl.ui.pcl2.data.isThirdParty
+import com.zalith.pcl.ui.pcl2.data.loginBaseUrl
+import com.zalith.pcl.ui.pcl2.data.loginServerTitle
+import com.zalith.pcl.ui.pcl2.data.loginTypeValue
+import com.zalith.pcl.ui.pcl2.data.normalizeAuthServerUrl
+import com.zalith.pcl.game.account.auth_server.data.AuthServer
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import android.graphics.Bitmap
+import android.graphics.BitmapFactory
+import android.graphics.Canvas
+import android.graphics.Paint
+import android.graphics.Rect
+import android.graphics.RectF
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
+import androidx.compose.animation.core.LinearEasing
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.border
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.asComposePath
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.drawscope.rotate
+import androidx.core.graphics.PathParser
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.animation.Crossfade
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.Icon
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.graphics.asImageBitmap
+import androidx.core.graphics.createBitmap
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.IntSize
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.zalith.pcl.BuildKeys
+import com.zalith.pcl.coroutine.TaskStage
+import com.zalith.pcl.coroutine.TitledTask
+import com.zalith.pcl.game.account.Account
+import com.zalith.pcl.game.account.AccountsManager
+import com.zalith.pcl.game.account.getAccountTypeName
+import com.zalith.pcl.game.account.isAuthServerAccount
+import com.zalith.pcl.game.account.isLocalAccount
+import com.zalith.pcl.game.account.isMicrosoftAccount
+import com.zalith.pcl.game.account.isMicrosoftLogging
+import com.zalith.pcl.game.account.uploadSkinToServer
+import com.zalith.pcl.game.account.microsoftLogin
+import com.zalith.pcl.game.account.wardrobe.SkinModelType
+import com.zalith.pcl.game.account.wardrobe.SkinType
+import com.zalith.pcl.game.account.wardrobe.getLocalUUIDWithSkinModel
+import com.zalith.pcl.game.version.installed.Version
+import com.zalith.pcl.game.version.installed.VersionLoginType
+import com.zalith.pcl.ui.pcl2.components.PclButton
+import com.zalith.pcl.ui.pcl2.components.PclCard
+import com.zalith.pcl.ui.pcl2.components.PclColorState
+import com.zalith.pcl.ui.pcl2.components.PclComboBox
+import com.zalith.pcl.ui.pcl2.components.PclComboBoxItemRow
+import com.zalith.pcl.ui.pcl2.components.PclConfirmDialog
+import com.zalith.pcl.ui.pcl2.components.PclComboBoxPopup
+import com.zalith.pcl.ui.pcl2.components.PclHint
+import com.zalith.pcl.ui.pcl2.components.PclHintTheme
+import com.zalith.pcl.ui.pcl2.components.PclIconButton
+import com.zalith.pcl.ui.pcl2.components.PclIcons
+import com.zalith.pcl.ui.pcl2.components.PclLoadingPickaxe
+import com.zalith.pcl.ui.pcl2.components.PclInlineHtml
+import com.zalith.pcl.ui.pcl2.components.PclInlineWeb
+import com.zalith.pcl.ui.pcl2.components.PclInputDialog
+import com.zalith.pcl.ui.pcl2.components.PclPillButton
+import com.zalith.pcl.ui.pcl2.components.PclProgressBar
+import com.zalith.pcl.ui.pcl2.components.PclSelectDialog
+import com.zalith.pcl.ui.pcl2.components.PclText
+import com.zalith.pcl.ui.pcl2.components.PclTextButton
+import com.zalith.pcl.ui.pcl2.components.PclTextBox
+import com.zalith.pcl.ui.pcl2.components.PclCheckBox
+import com.zalith.pcl.ui.pcl2.data.PclAuthLoginSettings
+import com.zalith.pcl.ui.pcl2.data.belongsToAuthServer
+import com.zalith.pcl.ui.pcl2.data.loginBaseUrl
+import com.zalith.pcl.ui.pcl2.data.loginServerTitle
+import com.zalith.pcl.ui.pcl2.data.LocalPclRuntime
+import com.zalith.pcl.ui.pcl2.data.PclAppearance
+import com.zalith.pcl.ui.pcl2.data.PclHomeEntry
+import com.zalith.pcl.ui.pcl2.data.PclHomeLoader
+import com.zalith.pcl.ui.pcl2.data.PclHomePresetEntry
+import com.zalith.pcl.ui.pcl2.data.PclHomePresets
+import com.zalith.pcl.ui.pcl2.data.rememberRemoteText
+import com.zalith.pcl.ui.pcl2.data.PclHomeType
+import com.zalith.pcl.ui.pcl2.data.PclRuntime
+import com.zalith.pcl.ui.pcl2.pages.pclInstanceVersionPage
+import com.zalith.pcl.ui.pcl2.pages.PclPluginPageInline
+import com.zalith.pcl.ui.pcl2.pages.pclPluginSubPage
+import com.zalith.pcl.ui.pcl2.pages.pclVersionSelectPage
+import com.zalith.pcl.ui.pcl2.theme.LocalPclPalette
+import com.zalith.pcl.ui.pcl2.theme.PclMotion
+import com.zalith.pcl.ui.pcl2.theme.PclTextStyle
+import com.zalith.pcl.ui.pcl2.theme.PclUiRuntime
+import com.zalith.pcl.ui.pcl2.theme.pclPalette
+import com.zalith.pcl.ui.toAndroidString
+import com.zalith.pcl.utils.network.openLinkInternal
+import kotlin.math.roundToInt
+import com.zalith.pcl.game.version.multiplayer.AllServers
+import com.zalith.pcl.game.version.multiplayer.ServerData
+import java.io.File
+import com.zalith.pcl.ui.pcl2.theme.pclHairline
+
+/** 日志卡片最多显示的行数（避免超长日志拖慢界面）。 */
+private const val HOME_LOG_LINES = 120
+
+// ---------------------------------------------------------------- 左侧面板
+
+/**
+ * `PageLaunchLeft` —— 首页左栏。
+ *
+ * PCL 里这里有两个互斥分支：
+ *  - `PanInput`     未启动：登录方式胶囊 + 皮肤 + 启动按钮 + 版本按钮
+ *  - `PanLaunching` 启动中：启动进度与取消按钮
+ */
+@Composable
+fun PclHomeLeft(nav: PclNavController) {
+    val runtime = LocalPclRuntime.current
+    // PCL 的 PageLaunchLeft 没有统一边距：各区块自带 Margin（PanTypeOne/PanLogin/BtnLaunch 为 20，
+    // BtnVersion/BtnMore 左侧 20、右侧 10），因此这里不再套一层统一 padding。
+    //
+    // PanInput 与 PanLaunching 的切换：PCL 里两个 Grid 各自 Visibility + Opacity 切换，
+    // 其中 PanLaunching 从 ScaleTransform(0.8) / Opacity 0 进入（见 PclHomeLaunching 内部）。
+    Crossfade(
+        targetState = runtime.isLaunching,
+        animationSpec = tween(150, easing = PclMotion.easeOutFluent),
+        label = "pclHomePan",
+    ) { launching ->
+        Column(modifier = Modifier.fillMaxHeight()) {
+            if (launching) {
+                PclHomeLaunching(runtime)
+            } else {
+                PclHomeInput(nav, runtime)
+            }
+        }
+    }
+}
+
+/**
+ * `PanLaunching` —— 启动中的进度面板（照 `PageLaunchLeft.xaml:73-165` 还原）。
+ *
+ * PCL 这里是一屏居中的「启动卡片」：手绘上升箭头（`MyLoading`）→ 标题（正在启动游戏 /
+ * 已启动游戏）→ 版本名 → 蓝色渐变进度条 → 两列信息（当前步骤 / 登录方式）→
+ * 「你知道吗」小提示框 → 底部「取消」按钮。整块从 `Scale 0.8 / Opacity 0` 进场。
+ */
+@Composable
+private fun ColumnScope.PclHomeLaunching(runtime: PclRuntime) {
+    val p = pclPalette
+    val context = LocalContext.current
+    val tasks by runtime.launchTasks.collectAsStateWithLifecycle()
+    val version by runtime.currentVersion.collectAsStateWithLifecycle()
+    val account by runtime.currentAccount.collectAsStateWithLifecycle()
+
+    // 进场动画：PCL 的 PanLaunching 初始 RenderTransform = ScaleTransform(0.8)、Opacity = 0
+    var shown by remember { mutableStateOf(false) }
+    LaunchedEffect(Unit) { shown = true }
+    val enterScale by animateFloatAsState(
+        targetValue = if (shown) 1f else 0.8f,
+        animationSpec = tween(400, easing = PclMotion.easeOutBack),
+        label = "pclLaunchScale",
+    )
+    val enterAlpha by animateFloatAsState(
+        targetValue = if (shown) 1f else 0f,
+        animationSpec = tween(100, easing = PclMotion.easeOutFluent),
+        label = "pclLaunchAlpha",
+    )
+
+    // 当前阶段 = 第一个还没完成的子任务；全部完成就是「已启动游戏」。
+    val total = tasks.size
+    val finishedCount = tasks.count { it.task.stage.value == TaskStage.COMPLETED }
+    val allDone = total > 0 && finishedCount == total
+    val current = tasks.firstOrNull { it.task.stage.value != TaskStage.COMPLETED }
+    val stageName = current?.title?.toAndroidString(context)
+        ?: if (allDone) "等待游戏窗口出现" else PclStrings.LangLaunchLeftInit
+    val rawProgress = if (total == 0) 0f else finishedCount.toFloat() / total
+    val progress by animateFloatAsState(
+        targetValue = rawProgress.coerceIn(0f, 1f),
+        animationSpec = tween(300, easing = PclMotion.easeOutFluent),
+        label = "pclLaunchProgress",
+    )
+    val method = if (account?.isMicrosoftAccount() == true) "正版验证" else "离线验证"
+    // 每次开始启动随机一条小提示（PCL 的 LabLaunchingHint 从提示库里挑）；优先联网抓官网审核文案。
+    val tip = rememberRemoteText("hint")
+
+    Column(
+        modifier = Modifier
+            .fillMaxHeight()
+            .padding(horizontal = 20.dp)
+            .graphicsLayer {
+                scaleX = enterScale
+                scaleY = enterScale
+                alpha = enterAlpha
+            },
+        horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
+        Spacer(Modifier.weight(1f))
+
+        // PCL 的 MyLoading：镐子敲地（与下载界面共用同一份实现）
+        PclLoadingPickaxe()
+
+        Spacer(Modifier.height(8.dp))
+        Text(
+            text = if (allDone) PclStrings.LangLaunchLeftStarted else PclStrings.LangLaunchLeftLaunchingTitle,
+            fontSize = 20.sp,
+            fontWeight = FontWeight.Bold,
+            color = p.color3,
+            textAlign = TextAlign.Center,
+            modifier = Modifier.fillMaxWidth(),
+        )
+        Spacer(Modifier.height(4.dp))
+        Text(
+            text = version?.getVersionName().orEmpty(),
+            fontSize = 13.5.sp,
+            color = p.color3,
+            textAlign = TextAlign.Center,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.fillMaxWidth().padding(horizontal = 24.dp),
+        )
+
+        // 进度条：左段 ColorBrush4 → ColorBrush3 渐变，右段 ColorBrush6 半透明
+        Spacer(Modifier.height(14.dp))
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 30.dp)
+                .height(4.dp),
+        ) {
+            Box(
+                Modifier
+                    .weight(progress.coerceAtLeast(0.001f))
+                    .fillMaxHeight()
+                    .background(Brush.horizontalGradient(listOf(p.color4, p.color3))),
+            )
+            Box(
+                Modifier
+                    .weight((1f - progress).coerceAtLeast(0.001f))
+                    .fillMaxHeight()
+                    .background(p.color6.copy(alpha = 0.6f)),
+            )
+        }
+
+        // 两列信息（PCL 的 PanLaunchingInfo）
+        Spacer(Modifier.height(22.dp))
+        LaunchInfoRow(PclStrings.LangLaunchLeftStartingStage, stageName)
+        Spacer(Modifier.height(4.dp))
+        LaunchInfoRow(PclStrings.LangLaunchLeftStageLogin, method)
+
+        // 「你知道吗」小提示框（灰边框、圆角、标题在框顶）
+        Spacer(Modifier.height(18.dp))
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 6.dp)
+                .border(1.dp, p.gray5.copy(alpha = 0.5f), RoundedCornerShape(3.dp))
+                .padding(horizontal = 11.dp, vertical = 9.dp),
+        ) {
+            Text(
+                text = PclStrings.LangLaunchLeftTip,
+                fontSize = 12.5.sp,
+                color = p.gray2,
+                modifier = Modifier.align(Alignment.CenterHorizontally),
+            )
+            // 内置提示文案已删：官网没给内容时不留空行
+            if (tip.isNotBlank()) {
+                Spacer(Modifier.height(5.dp))
+                Text(
+                    text = tip,
+                    fontSize = 12.5.sp,
+                    color = p.color1,
+                    lineHeight = 18.sp,
+                )
+            }
+        }
+
+        Spacer(Modifier.weight(1f))
+
+        // 底部「取消」（PCL 的 BtnCancel：白底细边框）
+        PclButton(
+            text = "取消",
+            modifier = Modifier.fillMaxWidth().height(35.dp),
+            onClick = { runtime.cancelLaunch() },
+        )
+        Spacer(Modifier.height(20.dp))
+    }
+}
+
+/** 启动信息的一行：左边灰色标签，右边正文（PCL 的 PanLaunchingInfo 两列）。 */
+@Composable
+private fun LaunchInfoRow(label: String, value: String) {
+    val p = pclPalette
+    Row(modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp)) {
+        Text(
+            text = label,
+            // 【ZPCL CE】显式绑定全局自定义字体：这里原本只设字号/颜色，走系统默认字体，
+            // 中间的「正版验证 / 离线验证 / 第三方验证」这类账户类型值就不跟随自定义字体。
+            style = androidx.compose.ui.text.TextStyle(
+                fontSize = 12.5.sp,
+                color = p.gray3,
+                fontFamily = PclTextStyle.fontFamily,
+            ),
+            textAlign = TextAlign.End,
+            modifier = Modifier.weight(1f),
+        )
+        Spacer(Modifier.width(15.dp))
+        Text(
+            text = value,
+            // 【ZPCL CE】同上，value 就是账户类型文字（正版验证 / 离线验证等）
+            style = androidx.compose.ui.text.TextStyle(
+                fontSize = 12.5.sp,
+                color = p.color1,
+                fontFamily = PclTextStyle.fontFamily,
+            ),
+            modifier = Modifier.weight(1f),
+        )
+    }
+}
+
+/** 单个启动阶段的进度行。 */
+@Composable
+private fun PclLaunchTaskRow(titled: TitledTask, context: android.content.Context) {
+    val p = pclPalette
+    val progress by titled.task.progress.collectAsState()
+    val message by titled.task.message.collectAsState()
+    val speed by titled.task.rateBytesPerSec.collectAsState()
+    val stage by titled.task.stage.collectAsState()
+
+    Column(modifier = Modifier.fillMaxWidth()) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text(
+                text = titled.title.toAndroidString(context),
+                style = PclTextStyle.listTitle(p),
+                maxLines = 1,
+                modifier = Modifier.weight(1f),
+            )
+            val speedValue = speed
+            if (speedValue != null && speedValue > 0) {
+                Text(text = formatSpeed(speedValue), style = PclTextStyle.listInfo(p))
+            }
+        }
+        val msg = message?.toAndroidString(context)
+        if (!msg.isNullOrBlank()) {
+            Text(
+                text = msg,
+                style = PclTextStyle.listInfo(p),
+                maxLines = 2,
+                modifier = Modifier.padding(top = 2.dp),
+            )
+        }
+        Spacer(Modifier.height(4.dp))
+        if (progress >= 0f) {
+            PclProgressBar(progress = progress)
+        } else {
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(4.dp)
+                    .clip(RoundedCornerShape(2.dp))
+                    .background(p.color6),
+            )
+        }
+        if (stage == TaskStage.COMPLETED) {
+            Text(
+                text = "已完成",
+                style = PclTextStyle.listInfo(p).copy(color = p.color3),
+                modifier = Modifier.padding(top = 2.dp),
+            )
+        }
+    }
+}
+
+/** `PanInput` —— 未启动时的首页左栏。 */
+@Composable
+private fun ColumnScope.PclHomeInput(nav: PclNavController, runtime: PclRuntime) {
+    val p = pclPalette
+    val context = LocalContext.current
+
+    // ---- 顶部：Java 版 / 各个「自带界面」的插件 ----
+    //
+    // 谁是入口、叫什么，全由插件自己的 plugin.json（entry / label）声明。
+    // 选中之后不是跳出去，而是把整页交给插件在 pages.json 里声明的那一页
+    // （见 PclPluginMode / PclHomeRight），启动器不认识任何具体插件。
+    PclPluginMode.ensureLoaded()
+    var entryPlugins by remember { mutableStateOf<List<ZlPlugin>>(emptyList()) }
+
+    LaunchedEffect(Unit) {
+        // 装完插件 APK 回到启动器就该看得见，不必先进设置里的插件管理页
+        val found = withContext(Dispatchers.IO) {
+            runCatching { ZlPluginManager.recognizeInstalled(context) }.getOrDefault(emptyList())
+        }.filter { it.enabled && it.entry }
+        // 刚装上/刚升级的插件，页面与版块声明要立刻重读 —— 否则要重启启动器才生效
+        PclPluginLoader.reload(context)
+        entryPlugins = found
+        // 选中的插件被卸载/停用就退回 Java 版
+        if (PclPluginMode.activeId.isNotBlank() && found.none { it.id == PclPluginMode.activeId }) {
+            PclPluginMode.set("")
+        }
+    }
+
+    if (entryPlugins.isNotEmpty()) {
+        Row(
+            modifier = Modifier.fillMaxWidth().padding(start = 20.dp, end = 20.dp, top = 12.dp),
+            horizontalArrangement = Arrangement.Center,
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            PclPillButton(
+                text = "Java 版",
+                highlight = true,
+                checked = PclPluginMode.activeId.isBlank(),
+                modifier = Modifier.padding(horizontal = 4.dp),
+                onClick = { PclPluginMode.set("") },
+            )
+            entryPlugins.forEach { plugin ->
+                PclPillButton(
+                    text = plugin.label.ifBlank { plugin.name },
+                    highlight = true,
+                    checked = PclPluginMode.activeId == plugin.id,
+                    modifier = Modifier.padding(horizontal = 4.dp),
+                    onClick = { PclPluginMode.set(plugin.id) },
+                )
+            }
+        }
+
+        val selected = entryPlugins.firstOrNull { it.id == PclPluginMode.activeId }
+        if (selected != null) {
+            // 选中插件后左栏：优先用插件给的「首页左栏」那一页（启动游戏/选择版本/版本设置
+            // 这些按钮都由插件写）；没给就退回一句说明。
+            val leftPage = PclPluginMode.page(PclPluginMode.section(PclSection.Home)?.left)
+            if (leftPage != null) {
+                Box(modifier = Modifier.weight(1f).fillMaxWidth()) {
+                    PclPluginPageInline(leftPage)
+                }
+            } else {
+                Column(
+                    modifier = Modifier.weight(1f).fillMaxWidth().padding(horizontal = 24.dp),
+                    verticalArrangement = Arrangement.Center,
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                ) {
+                    PclText(text = selected.label.ifBlank { selected.name }, fontSize = 20, bold = true)
+                    Spacer(Modifier.height(10.dp))
+                    PclText(
+                        // 没加载到页面时把原因说出来，别只给一句介绍让人猜
+                        text = if (PclUiRuntime.pages.none { it.pluginId == selected.id }) {
+                            "没有读到这个插件的页面 —— 多半装的是不带 pages.json 的旧版本，换新的插件包再试。"
+                        } else {
+                            selected.description.ifBlank { "内容由插件提供。" }
+                        },
+                        fontSize = 12,
+                        color = p.gray2,
+                    )
+                }
+            }
+            return
+        }
+    }
+
+    val version by runtime.currentVersion.collectAsStateWithLifecycle()
+    val accountState by runtime.currentAccount.collectAsStateWithLifecycle()
+    val account = accountState
+    val accounts by runtime.accounts.collectAsStateWithLifecycle()
+
+    // ---- 账号区：两态切换（PCL CE 风格）----
+    //   · 默认态 =「档案管理」：全部账号列表（PclProfileArea），点某档案的「更换」进入头像面板；
+    //   · 头像态 = 大头像居中的已登录账户面板，点「切换账号」回到全部账号列表。
+    // 按当前账户自身类型选头像面板，跨版本一致。
+
+    // 当前账户属于哪种：外置账户用它的服务器信息填面板
+    val authAccount = account?.takeIf { it.isAuthServerAccount() }
+    val authServerName = authAccount?.accountType ?: "第三方登录"
+    val authBaseUrl = authAccount?.otherBaseUrl.orEmpty()
+
+    // 离线页输入框内容（PCL 的 ComboName）：跟随当前离线账户
+    var offlineName by remember { mutableStateOf(PclLoginSettings.offlineName) }
+    LaunchedEffect(account?.uniqueUUID) {
+        account?.takeIf { it.isLocalAccount() }?.let {
+            offlineName = it.username
+            PclLoginSettings.applyOfflineName(it.username)
+            PclLoginSettings.persist(context)
+        }
+    }
+
+    if (PclAccountPanelState.avatarMode) {
+        // ===== 头像态：大头像居中的已登录账户面板 =====
+
+        // 【ZPCL CE】移除外置登录顶部「服务器名胶囊」（图标 + LittleSkin 蓝字）：
+        // 正版账户同一位置本就是 Spacer，这里统一为等高占位，保持头像面板版式稳定。
+        Spacer(Modifier.height(22.dp))
+
+        // ---- PanLogin：已登录账户面板 ----
+        Column(
+            modifier = Modifier.weight(1f).fillMaxWidth().padding(horizontal = 20.dp),
+            verticalArrangement = Arrangement.Center,
+            horizontalAlignment = Alignment.CenterHorizontally,
+        ) {
+            when {
+                authAccount != null -> {
+                    // 外置账户：原版的「大头像 + 名字 + 换皮肤/编辑/切换」面板
+                    Box(modifier = Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
+                        PclAuthAccountPanel(
+                            serverName = authServerName,
+                            baseUrl = authBaseUrl,
+                            registerUrl = "",
+                            current = authAccount,
+                            onSwitch = { PclAccountPanelState.showList() },
+                        )
+                    }
+                }
+
+                account?.isMicrosoftAccount() == true -> {
+                    // 正版账户：原版面板
+                    PclMicrosoftAccountPanel(
+                        runtime = runtime,
+                        current = account,
+                        msAccounts = accounts.filter { it.isMicrosoftAccount() },
+                        onSwitch = { PclAccountPanelState.showList() },
+                    )
+                }
+
+                else -> {
+                    // 离线 / 未登录：原版离线面板（大头像 + 名字框），点「切换账号」回档案列表
+                    PclOfflineLoginPanel(
+                        runtime = runtime,
+                        account = account,
+                        accounts = accounts,
+                        name = offlineName,
+                        onNameChange = {
+                            offlineName = it
+                            PclLoginSettings.applyOfflineName(it)
+                            PclLoginSettings.persist(context)
+                        },
+                        onSwitch = { PclAccountPanelState.showList() },
+                    )
+                }
+            }
+        }
+    } else {
+        // ===== 档案态：全部账号列表（PCL CE 风格「档案管理」）=====
+        // 整体往下移一点：加一段顶部间距；提示条与图标仍在 PclProfileArea 内部垂直居中。
+        Column(
+            modifier = Modifier
+                .weight(1f)
+                .fillMaxWidth()
+                .padding(start = 20.dp, end = 20.dp, top = 14.dp),
+        ) {
+            PclProfileArea(account, accounts, runtime)
+        }
+    }
+
+    // ---- 启动按钮 + 版本提示
+    // PCL 结构：Grid 里 BtnLaunch（Height=54、Margin="20,0"、Padding="30,0,30,15"）
+    // 与叠在其底部的 LabVersion（Margin="35,0,35,10"、FontSize=11、Foreground=ColorBrushGray3）。
+    // 即版本提示是「画在大按钮内部的下沿」，而不是按钮下方的独立一行。
+    Box(modifier = Modifier.fillMaxWidth().padding(horizontal = 20.dp).height(54.dp)) {
+        PclButton(
+            text = PclStrings.LangLaunchLeftStartInstance,
+            enabled = version != null,
+            colorState = PclColorState.Highlight,
+            height = 54.dp,
+            contentPadding = PaddingValues(start = 30.dp, end = 30.dp, bottom = 15.dp),
+            modifier = Modifier.fillMaxWidth(),
+            fontFamily = PclTextStyle.fontFamily,
+            onClick = { runtime.tryLaunch() },
+        )
+        Text(
+            text = versionHint(version),
+            // 【ZPCL CE】显式绑定全局自定义字体：这里原本用裸 TextStyle 只设字号/颜色，
+            // 若中间层覆盖了 LocalTextStyle 就会退回系统字体，导致「25w43a...」这行不跟随自定义字体。
+            style = androidx.compose.ui.text.TextStyle(
+                fontSize = 11.sp,
+                color = p.gray3,
+                fontFamily = PclTextStyle.fontFamily,
+            ),
+            textAlign = TextAlign.Center,
+            maxLines = 1,
+            modifier = Modifier
+                .align(Alignment.BottomCenter)
+                .fillMaxWidth()
+                .padding(start = 35.dp, end = 35.dp, bottom = 10.dp),
+        )
+    }
+
+    // ---- 版本选择 / 版本设置（BtnVersion / BtnMore）：Height=35、Margin="0,10,10,0"
+    //
+    // PCL 的 PanInput 是 5 列网格：`Auto | 20 | 1* | 1* | 10`。
+    //   · 可用宽度 = 面板宽 − 20(列1) − 10(列4) = W − 30，两个 1* 各占 (W−30)/2；
+    //   · BtnVersion 在列 2、BtnMore 在列 3，两者都带右边距 10；
+    //   · 于是 BtnVersion = [20, 20+(W−30)/2−10]，BtnMore 的右边缘 = W − 20。
+    // 而 BtnLaunch 是 `Margin="20,0"` → 也是 [20, W−20]。
+    // 换成 Row 表达就是：整行 [20, W−20]、中间间隔 10、两枚各 (W−40−10)/2 = (W−50)/2，
+    // 与上式完全等价 —— 右边缘必须和启动按钮对齐（之前写成 end=10，右边多出 10）。
+    Row(
+        modifier = Modifier.fillMaxWidth().padding(start = 20.dp, end = 20.dp, top = 10.dp),
+        horizontalArrangement = Arrangement.spacedBy(10.dp),
+    ) {
+        PclButton(
+            text = PclStrings.LangLaunchLeftInstanceChoose,
+            modifier = Modifier.weight(1f),
+            fontFamily = PclTextStyle.fontFamily,
+            onClick = { nav.push(pclVersionSelectPage()) },
+        )
+        PclButton(
+            text = PclStrings.LangLaunchLeftInstanceConfig,
+            modifier = Modifier.weight(1f),
+            enabled = version != null,
+            fontFamily = PclTextStyle.fontFamily,
+            onClick = { nav.push(pclInstanceVersionPage()) },
+        )
+    }
+    Spacer(Modifier.height(20.dp))
+}
+
+/**
+ * 启动面板账号区的两态（PCL CE 风格）：
+ *   · [avatarMode] = false（默认）：显示「档案管理」——全部账号列表（[PclProfileArea]）；
+ *   · [avatarMode] = true：显示大头像居中的已登录账户面板。
+ * 在档案列表里点某档案的「更换」、或新建档案成功 → [showAvatar]；
+ * 大头像面板里点「切换账号」→ [showList] 回到全部账号列表。
+ */
+object PclAccountPanelState {
+    // 【ZPCL CE】持久化当前所在面板：退出重进后回到上次的界面（大头像 / 档案管理）。
+    private const val KEY_AVATAR_MODE = "pclAccountPanelAvatarMode"
+
+    var avatarMode by mutableStateOf(launcherMMKV().getBoolean(KEY_AVATAR_MODE, false))
+        private set
+
+    fun showAvatar() {
+        avatarMode = true
+        launcherMMKV().putBoolean(KEY_AVATAR_MODE, true)
+    }
+
+    fun showList() {
+        avatarMode = false
+        launcherMMKV().putBoolean(KEY_AVATAR_MODE, false)
+    }
+}
+
+/**
+ * PCL CE 风格「档案管理」区（启动页左栏账号区）。
+ *
+ * 布局自上而下：
+ *   · 「档案管理」标题（人形图标 + 蓝字）
+ *   · 蓝色提示条：有档案「选择一个档案以启动游戏」，无档案「新建并选择一个档案以启动游戏」
+ *   · 有档案时：小头像 + 玩家名 + 验证类型（横排，点一下进账号管理）
+ *   · ⊕ 新建档案（打开 [PclNewProfileDialog]）+ 管理档案（打开 [PclAccountManager]）两枚图标
+ *
+ * 无档案（删除后 / 首次打开）时不画头像与名字，只留提示条与两枚图标按钮。
+ */
+@Composable
+private fun ColumnScope.PclProfileArea(account: Account?, accounts: List<Account>, runtime: PclRuntime) {
+    val p = pclPalette
+    var hintDismissed by remember { mutableStateOf(false) }
+
+    // ---- 标题：档案管理（固定在顶部）----
+    Row(
+        modifier = Modifier.fillMaxWidth().padding(bottom = 10.dp),
+        horizontalArrangement = Arrangement.Center,
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Icon(
+            imageVector = PclIcons.personFill,
+            contentDescription = null,
+            tint = p.color4,
+            modifier = Modifier.size(17.dp),
+        )
+        Spacer(Modifier.width(7.dp))
+        Text(
+            text = "档案管理",
+            style = androidx.compose.ui.text.TextStyle(
+                fontSize = 15.sp,
+                color = p.color4,
+                fontFamily = PclTextStyle.fontFamily,
+            ),
+        )
+    }
+
+    // ---- 提示条 + 档案列表 + 图标：整组垂直居中；内容超出屏幕时可触屏滚动 ----
+    // 用 BoxWithConstraints 拿到可用高度；内层 Column 以 heightIn(min = maxHeight) 保证
+    // 内容少时仍能垂直居中，内容多时超过可用高度即可上下滑动，不再把加号/分享球挤出屏幕。
+    BoxWithConstraints(modifier = Modifier.weight(1f).fillMaxWidth()) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .heightIn(min = maxHeight)
+                .verticalScroll(rememberScrollState()),
+            verticalArrangement = Arrangement.Center,
+            horizontalAlignment = Alignment.CenterHorizontally,
+        ) {
+    // ---- 蓝色提示条 ----
+    if (!hintDismissed) {
+        PclHint(
+            text = if (account != null) "选择一个档案以启动游戏" else "新建并选择一个档案以启动游戏",
+            theme = PclHintTheme.Blue,
+            onClose = { hintDismissed = true },
+        )
+        Spacer(Modifier.height(16.dp))
+    }
+
+    // ---- 全部档案列表：小头像 + 名字 + 验证类型（横排），当前档案蓝色高亮，点击即切换 ----
+    if (accounts.isNotEmpty()) {
+        // 注意：所在父容器是垂直居中的 wrap 高度 Column，这里不能再加 verticalScroll
+        // （无界高度 + 滚动会冲突）；档案数量通常很少，直接铺开即可。
+        Column(
+            modifier = Modifier.fillMaxWidth(),
+            verticalArrangement = Arrangement.spacedBy(6.dp),
+        ) {
+            accounts.forEach { item ->
+                val isCurrent = account?.uniqueUUID == item.uniqueUUID
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clip(RoundedCornerShape(6.dp))
+                        .background(if (p.isDark) Color(0xFF2A3343) else p.color8)
+                        // PCL CE：当前档案用蓝色描边高亮，和版本隔离选中同一视觉语言。
+                        .then(
+                            if (isCurrent) {
+                                Modifier.border(
+                                    width = 2.dp,
+                                    color = p.color4,
+                                    shape = RoundedCornerShape(6.dp),
+                                )
+                            } else Modifier
+                        )
+                        // PCL CE：选择某档案即「更换」——切为当前账户并进入大头像居中面板
+                        .clickable {
+                            if (!isCurrent) runtime.switchAccount(item)
+                            PclAccountPanelState.showAvatar()
+                        }
+                        .padding(horizontal = 12.dp, vertical = 8.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    PclSkinAvatar(account = item, size = 36.dp)
+                    Spacer(Modifier.width(11.dp))
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text(
+                            text = item.username,
+                            style = androidx.compose.ui.text.TextStyle(
+                                fontSize = 15.sp,
+                                color = if (isCurrent) p.color4 else p.color1,
+                                fontFamily = PclTextStyle.fontFamily,
+                            ),
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                        Spacer(Modifier.height(2.dp))
+                        Text(
+                            text = accountTypeName(item),
+                            style = PclTextStyle.base(p).copy(fontSize = 11.sp, color = p.gray2),
+                            maxLines = 1,
+                        )
+                    }
+                    // 当前档案打勾；其余档案显示「更换」按钮，点它同样切换并进入头像面板
+                    if (isCurrent) {
+                        Icon(
+                            imageVector = PclIcons.check,
+                            contentDescription = null,
+                            tint = p.color4,
+                            modifier = Modifier.size(18.dp),
+                        )
+                    } else {
+                        Text(
+                            text = "更换",
+                            style = PclTextStyle.base(p).copy(fontSize = 12.sp, color = p.color4),
+                        )
+                    }
+                }
+            }
+        }
+        Spacer(Modifier.height(12.dp))
+    }
+
+    // ---- ⊕新建档案 / 分享档案 两枚图标（整体水平居中，带浅托盘）----
+    // 用一层 Box 居中：托盘本身按内容自适应宽度，避免 fillMaxWidth 把浅色底拉满整行。
+    // 之前这排 Row 直接放在 Column 里、没做居中，宽屏下会明显靠左（窄屏看着像居中）。
+    // 【ZPCL CE】第二枚球由「管理档案」（账号管理弹窗）改为「分享档案」（导出/导入分享码）。
+    Box(modifier = Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
+        Row(
+            modifier = Modifier
+                .clip(RoundedCornerShape(5.dp))
+                .background(if (p.isDark) Color(0xFF2A3343) else p.color8)
+                .padding(start = 10.dp, top = 4.dp, end = 10.dp, bottom = 4.dp),
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            PclIconButton(
+                logo = PclIcons.addBox,
+                size = 26.dp,
+                logoSize = 15.dp,
+                contentDescription = "新建档案",
+                onClick = { PclNewProfileDialog.show() },
+            )
+            PclIconButton(
+                logo = PclIcons.instanceExport,
+                size = 26.dp,
+                logoSize = 15.dp,
+                contentDescription = "分享档案",
+                onClick = { PclProfileShareDialog.show() },
+            )
+            }
+        }
+        }
+    } // ---- 结束：提示条 + 列表 + 图标 的可滚动垂直居中容器 ----
+}
+
+/** 启动按钮下方的版本提示（PCL 的 `LabVersion`）。 */
+private fun versionHint(version: Version?): String {
+    if (version == null) return "尚未安装任何游戏版本"
+    val info = version.getVersionInfo()?.getInfoString()
+    return if (info.isNullOrBlank()) version.getVersionName() else "$info（${version.getVersionName()}）"
+}
+
+// ---------------------------------------------------------------- 登录面板
+
+/** 微软账号相关的三个外链（`PageLoginMs.xaml` / `PageLoginMsSkin.xaml` 原文）。 */
+private const val URL_MS_BUY = "https://www.xbox.com/games/store/minecraft-java-bedrock-edition-for-pc/9nxp44l49shj"
+private const val URL_MS_SITE = "https://www.minecraft.net"
+private const val URL_MS_PROFILE = "https://www.minecraft.net/zh-hans/msaprofile/mygames/editprofile"
+private const val URL_MS_PASSWORD = "https://account.live.com/password/Change"
+
+/**
+ * 启动真实的微软设备码登录（`game/account/AccountUtils.kt:microsoftLogin`）。
+ *
+ * 设备码流程不依赖内置网页页：验证码会复制到剪贴板并弹提示，验证地址交给
+ * **启动器内置的浏览器层**（`PclWebOverlay`）打开，应用侧持续轮询直到拿到令牌。
+ *
+ * `checkIfInWebScreen` 跟着「内置浏览器是否还开着」走 —— 用户关掉那一层就当作
+ * 放弃登录（`getTokenResponse` 里连续两次返回「已退出」会中止轮询），这与 Zalith
+ * 原生界面 `currentKey is NormalNavKey.WebScreen` 的判断口径一致。
+ */
+internal fun startMicrosoftLogin(runtime: PclRuntime, context: android.content.Context) {
+    // 本仓库不内置微软应用的 client id（见 MicrosoftAuthenticator.fetchDeviceCodeResponse）。
+    // 没配置就直说，别让用户对着「登录进行中…」等一个注定 400 的请求。
+    if (BuildKeys.OAUTH_CLIENT_ID.isBlank()) {
+        PclHintHost.push(
+            "未配置正版登录 Client ID，无法登录正版账户（离线登录不受影响）。",
+            PclHintTheme.Red,
+        )
+        return
+    }
+    if (isMicrosoftLogging()) {
+        PclHintHost.push("正版登录正在进行中，请在启动器内的验证页面完成登录。", PclHintTheme.Yellow)
+        return
+    }
+    microsoftLogin(
+        context = runtime.activity,
+        useSystemBrowser = false,
+        toSystemBrowser = { url -> openLink(runtime.activity, url) },
+        toWeb = { url ->
+            // 微软的设备码登录页在 WebView 里经常在授权完成后停在白屏，刷新还会把
+            // 一次性会话刷成「我们无法满足你的需求」。设备码流程本身与浏览器无关
+            // （应用在后台轮询令牌），所以优先交给系统浏览器；没有浏览器才退回内置页。
+            val opened = runCatching {
+                context.startActivity(
+                    Intent(Intent.ACTION_VIEW, Uri.parse(url))
+                        .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                )
+                true
+            }.getOrDefault(false)
+            if (opened) {
+                PclHintHost.push(
+                    "验证码已复制。请在浏览器中完成登录，授权后回到启动器即可，无需手动关闭页面。",
+                    PclHintTheme.Blue,
+                )
+            } else {
+                runtime.openWebPage(url, "Microsoft 账户登录")
+                PclHintHost.push("没有可用的浏览器，已改用启动器内登录页。", PclHintTheme.Yellow)
+            }
+        },
+        backToMain = { runtime.closeWebPage() },
+        // 关闭页面不再等同于放弃登录：设备码已经发出，用户很可能是在微软的
+        // 「已完成」白屏上点了关闭，此时令牌轮询还在进行，关页就取消会把一次
+        // 已经成功的授权直接作废。真正的取消交给任务管理器。
+        checkIfInWebScreen = { true },
+        updateOperation = { },
+        showToast = { text, _ ->
+            PclHintHost.push(text.toAndroidString(context), PclHintTheme.Blue)
+        },
+        submitError = { th ->
+            runtime.submitErrorText("登录失败", th.message.toAndroidString(context))
+        },
+        onSuccess = { PclHintHost.push("正版账户登录成功。", PclHintTheme.Green) },
+    )
+}
+
+/** 首页头像的默认皮肤资源（原样取自 PCL2 的 `images/Skins/`）。 */
+internal const val PCL_SKIN_STEVE = "pcl_skin_steve.png"
+internal const val PCL_SKIN_ALEX = "pcl_skin_alex.png"
+
+/** PCL 的 MySkin 是 64 的外框装 56 的脸图（`MySkin.xaml` 里 ImgFore 56 / ImgBack 48）。 */
+internal const val PCL_SKIN_FACE_RATIO = 0.875f
+
+/** 与 Zalith `AccountElements.getSkinAvatar` 一致：关闭位图过滤，保留像素风。 */
+internal val pclHeadPaint = Paint().apply { isFilterBitmap = false }
+
+/**
+ * 按 UUID 判定默认皮肤模型。
+ *
+ * 规则与 PCL 的 `ModMinecraft.McSkinSex` 逐字一致：取 UUID 第 8/16/24/32 个十六进制位
+ * （即四个分组各自的末位）做异或，偶数 → 粗臂 Steve、奇数 → 细臂 Alex。
+ * Zalith 自己的 `getLocalUUIDWithSkinModel` 也用同一套奇偶约定（`SkinModelType.targetParity`）。
+ */
+internal fun pclDefaultSkinModel(uuid: String): SkinModelType {
+    val value = uuid.replace("-", "")
+    if (value.length != 32) return SkinModelType.STEVE
+    val nibbles = listOf(7, 15, 23, 31).map { Character.digit(value[it], 16) }
+    if (nibbles.any { it < 0 }) return SkinModelType.STEVE
+    return if (nibbles.reduce { a, b -> a xor b } % 2 == 1) SkinModelType.ALEX else SkinModelType.STEVE
+}
+
+/**
+ * 从皮肤贴图裁出头像（脸层 + 头发层）。
+ *
+ * 几何与 Zalith `AccountElements.getSkinAvatar` 完全一致：脸层取 (8,8,8,8) 并内缩约 1/18，
+ * 头发层取 (40,8,8,8) 覆盖整块，因此看起来比脸略大（PCL 那边是 48/56 的效果）。
+ */
+internal fun cropSkinHead(skin: Bitmap, pixelSize: Int): Bitmap {
+    val faceOffset = (pixelSize / 18.0).roundToInt().toFloat()
+    val scaleFactor = skin.width / 64.0f
+    val faceSize = (8 * scaleFactor).roundToInt()
+    val faceEndY = faceSize * 2
+    val hatSrcX = (40 * scaleFactor).roundToInt()
+    val innerEnd = pixelSize - faceOffset
+
+    val avatar = createBitmap(pixelSize, pixelSize)
+    val canvas = Canvas(avatar)
+    canvas.drawBitmap(
+        skin,
+        Rect(faceSize, faceSize, faceEndY, faceEndY),
+        RectF(faceOffset, faceOffset, innerEnd, innerEnd),
+        pclHeadPaint,
+    )
+    canvas.drawBitmap(
+        skin,
+        Rect(hatSrcX, faceSize, hatSrcX + faceSize, faceEndY),
+        RectF(0f, 0f, pixelSize.toFloat(), pixelSize.toFloat()),
+        pclHeadPaint,
+    )
+    return avatar
+}
+
+/** 已经校验通过、等用户确认手臂粗细的一次皮肤导入。 */
+private data class PendingSkinImport(
+    val account: Account,
+    val temp: File,
+)
+
+/**
+ * 皮肤导入：选图 → 校验 → **询问手臂粗细** → 写入账户。
+ *
+ * 为什么非要问一句：Minecraft 的皮肤有两种版式 ——
+ *   · 64×32（粗手臂，Steve / classic）
+ *   · 64×64（细手臂，Alex / slim）
+ * 两者手臂宽度不同，套错的结果是手臂被横向拉扁或错位一条，而**光看缩略图看不出来**。
+ *
+ * `File.isSlimModel()` 能用「手臂列是否全透明」猜一次，但它只是猜：
+ * 不少 64×64 的粗手臂皮肤（带第二层外套）会被猜成细手臂。所以这里
+ * 把猜的结果作为**预选项**，再让用户确认一次，避免默默写错。
+ *
+ * @return 一个 `(Account) -> Unit`：调用它就会为这个账户拉起选图。
+ */
+@Composable
+private fun rememberSkinImporter(
+    onImported: () -> Unit,
+): (Account) -> Unit {
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+    var target by remember { mutableStateOf<Account?>(null) }
+    var pending by remember { mutableStateOf<PendingSkinImport?>(null) }
+    // 预选：`classic` = 粗手臂，`slim` = 细手臂
+    var suggested by remember { mutableStateOf("classic") }
+
+    val picker = rememberLauncherForActivityResult(ActivityResultContracts.GetContent()) { uri ->
+        val account = target
+        target = null
+        if (uri == null || account == null) return@rememberLauncherForActivityResult
+        scope.launch {
+            val prepared = withContext(Dispatchers.IO) {
+                runCatching {
+                    val temp = File(context.cacheDir, "pcl_skin_import.png")
+                    val opened = context.contentResolver.openInputStream(uri)?.use { input ->
+                        temp.outputStream().use { input.copyTo(it) }
+                        true
+                    } ?: false
+                    if (!opened) return@runCatching null
+                    // 上游 2.8 起 validateSkinFile 返回 SkinType 枚举，Invalid 才是不合法
+                    if (validateSkinFile(temp) == SkinType.Invalid) return@runCatching null
+                    PendingSkinImport(account, temp) to temp.isSlimModel()
+                }.getOrNull()
+            }
+            if (prepared == null) {
+                PclHintHost.push("换皮肤失败：文件不是有效的皮肤", PclHintTheme.Red)
+                return@launch
+            }
+            suggested = if (prepared.second) "slim" else "classic"
+            pending = prepared.first
+        }
+    }
+
+    // ---- 手臂粗细：先按自动判断预选，用户点一下确认 ----
+    val ask = pending
+    if (ask != null) {
+        PclSelectDialog(
+            title = "这套皮肤的手臂是？",
+            options = listOf(
+                "classic" to "粗手臂（Steve / 64×32）",
+                "slim" to "细手臂（Alex / 64×64）",
+            ),
+            current = suggested,
+            onSelect = { id ->
+                pending = null
+                val model = if (id == "slim") SkinModelType.ALEX else SkinModelType.STEVE
+                scope.launch {
+                    val error = withContext(Dispatchers.IO) {
+                        runCatching {
+                            val skinFile = ask.account.getSkinFile()
+                            skinFile.parentFile?.mkdirs()
+                            ask.temp.copyTo(skinFile, overwrite = true)
+                            // 只改模型标记，**不动 profileId**：
+                            // profileId 是离线 UUID，改了等于换了一个账户，
+                            // 已有存档/统计会跟它对不上。模型只影响渲染与 yggdrasil 的 model 字段。
+                            ask.account.skinModelType = model
+                            // 关键：把皮肤推到服务端。只写本地的话，正版进游戏仍是旧皮肤，
+                            // 第三方点「刷新」会被服务端旧图覆盖回去。
+                            ask.account.uploadSkinToServer(skinFile, model)
+                            null
+                        }.getOrElse { it.message ?: it.javaClass.simpleName }
+                    }
+                    if (error == null) {
+                        runCatching { AccountsManager.suspendSaveAccount(ask.account) }
+                        AccountsManager.refreshWardrobe()
+                        onImported()
+                        PclHintHost.push(
+                            "皮肤已更换（${if (model == SkinModelType.ALEX) "细手臂" else "粗手臂"}）。",
+                            PclHintTheme.Green,
+                        )
+                    } else {
+                        // 本地已经写入，上传失败时区分开说，避免用户以为完全没生效
+                        AccountsManager.refreshWardrobe()
+                        onImported()
+                        PclHintHost.push(
+                            "皮肤已存到本地，但上传到服务器失败：$error。游戏内可能仍显示旧皮肤。",
+                            PclHintTheme.Red,
+                        )
+                    }
+                }
+            },
+            onDismiss = { pending = null },
+        )
+    }
+
+    return remember(picker) {
+        { account: Account ->
+            target = account
+            picker.launch("image/png")
+        }
+    }
+}
+
+/** `MySkin` —— 64×64 的皮肤头像（底色半透明、`ColorObject2 @0.2` 阴影，脸图 56）。 */
+@Composable
+internal fun PclSkinAvatar(
+    account: Account?,
+    fallbackName: String = "",
+    size: Dp = 64.dp,
+    /** 换完皮肤后传一个新值，强制重新读一次皮肤文件。 */
+    refreshKey: Any? = Unit,
+    /** 非空时整块头像可点（离线账户用它来换皮肤）。 */
+    onClick: (() -> Unit)? = null,
+) {
+    val p = pclPalette
+    val context = LocalContext.current
+    val density = LocalDensity.current
+    val refreshWardrobe by AccountsManager.refreshWardrobe.collectAsStateWithLifecycle()
+
+    // 有皮肤文件就用真皮肤；没有就按 UUID 的奇偶在 Steve / Alex 里挑一个默认皮肤
+    // （PCL `ModMinecraft.McSkinSex`：`(uuid[7]^uuid[15]^uuid[23]^uuid[31]) % 2`，
+    //   0 → 粗臂 Steve、1 → 细臂 Alex；Zalith 生成离线 profileId 时用的是同一套规则）。
+    // `fallbackName` 用于「还没建账户、只在输入框里敲了名字」时也能按该名字预览默认皮肤。
+    val headBitmap = remember(account, fallbackName, refreshWardrobe, size, density, refreshKey) {
+        // PCL 的 MySkin 是 64 外框装 56 的脸图
+        val pixelSize = with(density) { (size * PCL_SKIN_FACE_RATIO).roundToPx() }
+        fun fromFile(file: File): Bitmap? = runCatching {
+            BitmapFactory.decodeFile(file.absolutePath)?.let { cropSkinHead(it, pixelSize) }
+        }.getOrNull()
+
+        fun fromAsset(asset: String): Bitmap? = runCatching {
+            context.assets.open(asset).use { BitmapFactory.decodeStream(it) }
+                ?.let { cropSkinHead(it, pixelSize) }
+        }.getOrNull()
+
+        val skinFile = account?.getSkinFile()
+        (skinFile?.takeIf { it.exists() }?.let(::fromFile)) ?: run {
+            val model = account?.skinModelType?.takeIf { it != SkinModelType.NONE }
+                ?: pclDefaultSkinModel(
+                    account?.profileId
+                        ?: getLocalUUIDWithSkinModel(fallbackName.trim(), SkinModelType.NONE),
+                )
+            fromAsset(
+                if (model == SkinModelType.ALEX) PCL_SKIN_ALEX else PCL_SKIN_STEVE,
+            )
+        }
+    }
+
+    Box(
+        // 账号头像保持 ZPCL 原版：纯头像，不加蓝色阴影 / 半透明蓝底外框
+        modifier = Modifier
+            .size(size)
+            .then(if (onClick != null) Modifier.clickable { onClick() } else Modifier),
+        contentAlignment = Alignment.Center,
+    ) {
+        if (headBitmap != null) {
+            Image(
+                bitmap = headBitmap.asImageBitmap(),
+                contentDescription = null,
+                modifier = Modifier.size(size * PCL_SKIN_FACE_RATIO),
+            )
+        } else {
+            Text(
+                text = "?",
+                style = androidx.compose.ui.text.TextStyle(fontSize = 22.sp, color = p.color4),
+            )
+        }
+    }
+}
+
+/**
+ * `PageLoginMs`（未登录）/ `PageLoginMsSkin`（已登录）—— 正版登录面板。
+ *
+ * PCL 在 `PageLaunchLeft.xaml.vb:225-235` 里按「当前账户是不是正版」往 `PanLogin`
+ * 塞 `PageLoginMs` 或 `PageLoginMsSkin`，两者互斥，这里保持同一分支。
+ */
+@Composable
+private fun PclMicrosoftLoginPanel(
+    runtime: PclRuntime,
+    account: Account?,
+    accounts: List<Account>,
+) {
+    val p = pclPalette
+    val context = LocalContext.current
+    val msAccounts = accounts.filter { it.isMicrosoftAccount() }
+    val current = account?.takeIf { it.isMicrosoftAccount() }
+
+    // PCL 的「切换账号」按钮（`PageLoginMsSkin.BtnExit_Click`）实际干的是**退出登录**：
+    // 把 `CacheMsV2*` 一串设置清空，然后 `RefreshPage` 回到未登录页（`PageLoginMs`，
+    // 带账户下拉框的那个）。Zalith 的账户是多条记录、没有「只缓存一个」的概念，
+    // 所以这里保留同一语义：进「挑账户」状态 = 显示未登录页的那个下拉框。
+    // 挑完账户、或选了「添加新账号」并登录成功，就自动回到头像面板。
+    var picking by remember { mutableStateOf(false) }
+    LaunchedEffect(current?.uniqueUUID) {
+        // 当前账户换了（含登录了新的一个）→ 收起挑账户状态
+        if (current != null) picking = false
+    }
+
+    if (current != null && !picking) {
+        PclMicrosoftAccountPanel(
+            runtime = runtime,
+            current = current,
+            msAccounts = msAccounts,
+            onSwitch = { picking = true },
+        )
+        return
+    }
+
+    // ---- PanEmpty（`PageLoginMs.xaml`）：40 宽的人像图标 + 25 行高 + [账户下拉框 + 登录按钮]
+    //      + 30 行高 + 购买/官网链接（Opacisty 0.3、间隔 30）
+    Icon(
+        imageVector = PclIcons.personFill,
+        contentDescription = null,
+        tint = p.color2.copy(alpha = 0.7f),
+        modifier = Modifier.height(40.dp).width(40.dp),
+    )
+    Spacer(Modifier.height(25.dp))
+    Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+        // `ComboAccounts`：第 0 项恒为「添加新账号」，后面是已存的正版账户、
+        // 每条都能就地删除（`ComboBoxItemTemplateWithDelete`）。
+        PclComboBox(
+            items = msAccounts,
+            selected = current,
+            modifier = Modifier.weight(1f),
+            label = { it?.username.orEmpty() },
+            leadingItem = PclStrings.LangPageLoginMsAddAccount,
+            onLeadingClick = { startMicrosoftLogin(runtime, context) },
+            onDelete = { runtime.deleteAccount(it) },
+            onSelect = { runtime.switchAccount(it) },
+        )
+        Spacer(Modifier.width(10.dp))
+        PclButton(
+            text = PclStrings.LangPageLoginMsLogin,
+            colorState = PclColorState.Highlight,
+            height = 28.dp,
+            modifier = Modifier.width(60.dp),
+            onClick = { startMicrosoftLogin(runtime, context) },
+        )
+    }
+    Spacer(Modifier.height(30.dp))
+    // PCL：`Grid Grid.Row="4" Margin="2,30,2,0" HorizontalAlignment="Center"`、
+    // 中间一列宽 30 → 两个按钮间隔 30 且整体居中。
+    Row(
+        modifier = Modifier.graphicsLayer(alpha = 0.3f),
+        horizontalArrangement = Arrangement.spacedBy(30.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        PclTextButton(text = PclStrings.LangPageLoginMsBuy) {
+            runtime.activity.openLinkInternal(URL_MS_BUY)
+        }
+        Spacer(Modifier.width(0.dp))
+        PclTextButton(text = PclStrings.LangPageLoginMsWebsite) {
+            runtime.activity.openLinkInternal(URL_MS_SITE)
+        }
+    }
+}
+
+/** `PageLoginMsSkin.xaml` 里 Grid 的行高合计：75 + Auto(min 30) + 13 + 30 + 19。 */
+private val PCL_MS_SKIN_GRID_HEIGHT = 167.dp
+
+/**
+ * `PageLoginMsSkin` —— 已登录正版账户面板。
+ *
+ * 原文（`PageLoginMsSkin.xaml`）是一块 `Margin="0,60,0,5"` 的 5 行网格：
+ *
+ * ```
+ * Row 0  Height=75            皮肤位（64×64 的 MySkin 叠在上面，居中贴顶）
+ * Row 1  Height=Auto MinHeight=30   TextName  FontSize=17、Margin="8,0"、居中、CharacterEllipsis
+ * Row 2  Height=13            空行
+ * Row 3  Height=30            PanButtons：圆角 5、底色 ColorBrush8、Padding="10,3,9,3"，
+ *                             内含 3 枚 Height=24 的 MyIconButton（皮肤 / 修改信息 / 切换账号），
+ *                             彼此 Margin="0,0.5,9,0" → 间隔 9
+ * Row 4  Height=19            空行
+ * ```
+ *
+ * `PanData` 整块铺 `ColorBrushSemiTransparent`；`Skin` 带 `IsHitTestVisible="False"`
+ * （不吃点击），`PanButtons` 初始 `Opacity=0`、靠 `PanData.MouseEnter` 淡入 ——
+ * 悬停是鼠标独有的交互，触屏没有对应事件，所以这里恒定可见。
+ */
+@Composable
+private fun PclMicrosoftAccountPanel(
+    runtime: PclRuntime,
+    current: Account,
+    msAccounts: List<Account>,
+    onSwitch: () -> Unit,
+) {
+    val p = pclPalette
+    val context = LocalContext.current
+
+    // ---- 皮肤（`BtnSkin` 的「修改皮肤 / 刷新」两项；Zalith 的皮肤存在 `Account.getSkinFile()`）
+    var skinToken by remember { mutableStateOf(0) }
+    val scope = rememberCoroutineScope()
+    // 选图 → 校验 → 询问手臂粗细 → 写入，全部在共用导入器里
+    val importSkin = rememberSkinImporter { skinToken++ }
+
+    var skinMenu by remember { mutableStateOf(false) }
+    var editMenu by remember { mutableStateOf(false) }
+
+    Box(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(top = 60.dp, bottom = 5.dp)
+            .height(PCL_MS_SKIN_GRID_HEIGHT),
+    ) {
+        // PanData：半透明底 + 五行网格
+        Box(modifier = Modifier.fillMaxSize().background(p.semiTransparent))
+
+        Column(modifier = Modifier.fillMaxSize()) {
+            Spacer(Modifier.height(75.dp))
+
+            Box(
+                modifier = Modifier.fillMaxWidth().heightIn(min = 30.dp).padding(horizontal = 8.dp),
+                contentAlignment = Alignment.Center,
+            ) {
+                Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                    Text(
+                        text = current.username,
+                        style = androidx.compose.ui.text.TextStyle(
+                            fontSize = 17.sp,
+                            color = p.color1,
+                            fontFamily = PclTextStyle.fontFamily,
+                        ),
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                    Spacer(Modifier.height(2.dp))
+                    Text(
+                        text = "正版验证",
+                        style = androidx.compose.ui.text.TextStyle(
+                            fontSize = 13.sp,
+                            color = p.gray2,
+                            fontFamily = PclTextStyle.fontFamily,
+                        ),
+                    )
+                }
+            }
+
+            Spacer(Modifier.height(6.dp))
+
+            Box(
+                modifier = Modifier.fillMaxWidth().height(30.dp),
+                contentAlignment = Alignment.Center,
+            ) {
+                Row(
+                    modifier = Modifier
+                        .clip(RoundedCornerShape(5.dp))
+                        // 【ZPCL CE】深色模式下这三个小图标的托盘底适配深色：原来固定用
+                        // p.color8（浅色板是 #EAF2FE 白），深色板没覆盖它仍是白的，深底上很突兀。
+                        // 深色改用深灰实底 #2A3343，蓝色图标(p.color4)在其上清晰可辨；浅色原样。
+                        .background(if (p.isDark) Color(0xFF2A3343) else p.color8)
+                        .padding(start = 10.dp, top = 3.dp, end = 9.dp, bottom = 3.dp),
+                    horizontalArrangement = Arrangement.spacedBy(9.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    PclIconButton(
+                        logo = PclIcons.loginMsSkin,
+                        size = 24.dp,
+                        logoSize = 14.dp,
+                        logoScale = 1.08f,
+                        contentDescription = "皮肤与披风",
+                        onClick = { skinMenu = true },
+                    )
+                    PclIconButton(
+                        logo = PclIcons.loginMsEdit,
+                        size = 24.dp,
+                        logoSize = 14.dp,
+                        logoScale = 1.1f,
+                        contentDescription = "修改信息",
+                        onClick = { editMenu = true },
+                    )
+                    PclIconButton(
+                        logo = PclIcons.loginMsSwitch,
+                        size = 24.dp,
+                        logoSize = 14.dp,
+                        logoScale = 1.15f,
+                        contentDescription = "切换账号",
+                        onClick = onSwitch,
+                    )
+                }
+
+                // `BtnSkin` 的右键菜单（`PageLoginMsSkin.xaml` 的 ContextMenu）
+                DropdownMenu(
+                    expanded = skinMenu,
+                    onDismissRequest = { skinMenu = false },
+                    modifier = Modifier.background(p.white),
+                ) {
+                    DropdownMenuItem(
+                        text = { Text("修改皮肤", style = PclTextStyle.base(p)) },
+                        onClick = { skinMenu = false; importSkin(current) },
+                    )
+                    DropdownMenuItem(
+                        text = { Text("刷新皮肤", style = PclTextStyle.base(p)) },
+                        onClick = {
+                            skinMenu = false
+                            skinToken++
+                            AccountsManager.refreshWardrobe()
+                            PclHintHost.push("已刷新皮肤。", PclHintTheme.Blue)
+                        },
+                    )
+                }
+
+                // `BtnEdit` 的右键菜单：修改密码 / 修改玩家名
+                DropdownMenu(
+                    expanded = editMenu,
+                    onDismissRequest = { editMenu = false },
+                    modifier = Modifier.background(p.white),
+                ) {
+                    DropdownMenuItem(
+                        text = { Text("修改密码", style = PclTextStyle.base(p)) },
+                        onClick = {
+                            editMenu = false
+                            runtime.activity.openLinkInternal(URL_MS_PASSWORD)
+                        },
+                    )
+                    DropdownMenuItem(
+                        text = { Text("修改玩家名", style = PclTextStyle.base(p)) },
+                        onClick = {
+                            editMenu = false
+                            runtime.activity.openLinkInternal(URL_MS_PROFILE)
+                        },
+                    )
+                }
+            }
+
+            Spacer(Modifier.height(19.dp))
+        }
+
+        // Skin：64×64，居中贴顶（`IsHitTestVisible="False"` → 不吃点击）
+        Box(modifier = Modifier.align(Alignment.TopCenter)) {
+            PclSkinAvatar(account = current, size = 64.dp, refreshKey = skinToken)
+        }
+    }
+}
+
+/** 离线账户下拉项；`account` 为 null 表示「新建离线账户…」。 */
+private class OfflineAccountOption(val account: Account?, val label: String)
+
+/**
+ * `MyComboBox IsEditable="True"`（`PageLoginLegacy.ComboName`）——
+ * 可以直接敲玩家名的输入框，右侧箭头点开列出已有离线账户。
+ *
+ * 几何照抄 `MyComboBox`：高 28、圆角 3、边框 1px ColorBrushBg0、底色半透明白、
+ * 内容 `Margin="8.5,21.5"`、箭头 9×5.5。
+ */
+@Composable
+private fun PclAccountNameField(
+    value: String,
+    onValueChange: (String) -> Unit,
+    onCommit: (String) -> Unit,
+    accounts: List<Account>,
+    onPick: (Account) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val p = pclPalette
+    val focusManager = LocalFocusManager.current
+    var expanded by remember { mutableStateOf(false) }
+    var hadFocus by remember { mutableStateOf(false) }
+    var anchorSize by remember { mutableStateOf(IntSize.Zero) }
+
+    Box(modifier = modifier) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(28.dp)
+                .clip(RoundedCornerShape(3.dp))
+                .background(p.halfWhite)
+                .border(pclHairline(), p.bg0, RoundedCornerShape(3.dp))
+                .padding(start = 8.5.dp, end = 4.dp)
+                .onGloballyPositioned { anchorSize = it.size },
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Box(modifier = Modifier.weight(1f), contentAlignment = Alignment.CenterStart) {
+                if (value.isEmpty()) {
+                    Text(
+                        text = PclStrings.LangPageLoginLegacyID,
+                        style = PclTextStyle.base(p).copy(color = p.gray4),
+                    )
+                }
+                BasicTextField(
+                    value = value,
+                    onValueChange = onValueChange,
+                    singleLine = true,
+                    textStyle = PclTextStyle.base(p),
+                    cursorBrush = SolidColor(p.color3),
+                    keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
+                    keyboardActions = KeyboardActions(
+                        onDone = {
+                            onCommit(value)
+                            focusManager.clearFocus()
+                        },
+                    ),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        // 失焦即「填完了」：PCL 是在启动时才取用输入的内容，
+                        // 这里改成收起键盘/点别处就落库，保证点「启动游戏」时账户已就绪。
+                        .onFocusChanged { state ->
+                            if (state.isFocused) {
+                                hadFocus = true
+                            } else if (hadFocus) {
+                                hadFocus = false
+                                onCommit(value)
+                            }
+                        },
+                )
+            }
+            Box(
+                modifier = Modifier
+                    .size(width = 20.dp, height = 28.dp)
+                    .clickable { expanded = true },
+                contentAlignment = Alignment.Center,
+            ) {
+                Icon(
+                    imageVector = PclIcons.comboArrow,
+                    contentDescription = null,
+                    tint = p.bg0,
+                    modifier = Modifier.size(width = 9.dp, height = 5.5.dp),
+                )
+            }
+        }
+
+        // 下拉层用 PCL 的 `MyComboBox` 弹层形状（等宽、白底、圆角 3、同色边框），
+        // 而不是 Material 的 DropdownMenu —— 后者圆角、阴影、宽度都不一样。
+        if (expanded) {
+            PclComboBoxPopup(
+                anchorSize = anchorSize,
+                borderColor = p.bg0,
+                onDismiss = { expanded = false },
+            ) {
+                if (accounts.isEmpty()) {
+                    PclComboBoxItemRow(
+                        text = PclStrings.LangAccountNoLocal,
+                        selected = false,
+                        foreground = p.bg0,
+                        enabled = true,
+                        onClick = { expanded = false },
+                    )
+                } else {
+                    accounts.forEach { item ->
+                        PclComboBoxItemRow(
+                            text = item.username,
+                            selected = false,
+                            foreground = p.bg0,
+                            enabled = true,
+                            onClick = {
+                                expanded = false
+                                onPick(item)
+                            },
+                        )
+                    }
+                }
+            }
+        }
+    }
+}
+
+/**
+ * `PageLaunchLeft.xaml` 的 `PanTypeOne` —— 版本把登录方式定死成一种时（仅正版 / 仅离线 /
+ * 统一通行证 / Authlib-Injector），PCL 不画那两枚可点的胶囊，而是显示一枚**静态**胶囊：
+ *
+ * ```
+ * Border Background=ColorBrushSemiTransparent CornerRadius=13 MinHeight=27 MaxHeight=27
+ *   Path   16×16（MaxHeight/MaxWidth=16，Scale 1.05）、Margin="12,0,0,0"、ColorBrush3
+ *   Text   FontSize=14、Margin="15,0,12,0"、ColorBrush3
+ * ```
+ *
+ * 外置登录的文字就是认证服务器的名字（`VersionServerAuthName`），没填才退回「第三方登录」
+ * —— 注意 PCL 这里**没有**「登录」二字，只有服务器名。
+ */
+@Composable
+private fun PclLoginTypeCapsule(name: String) {
+    val p = pclPalette
+    Row(
+        // PanType 的 Margin="20,22,20,0"
+        modifier = Modifier.fillMaxWidth().padding(start = 20.dp, end = 20.dp, top = 22.dp),
+        horizontalArrangement = Arrangement.Center,
+    ) {
+        Row(
+            modifier = Modifier
+                .height(27.dp)
+                .clip(RoundedCornerShape(13.dp))
+                .background(p.semiTransparent)
+                .padding(start = 12.dp, end = 12.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Icon(
+                imageVector = PclIcons.loginAuth,
+                contentDescription = null,
+                tint = p.color3,
+                modifier = Modifier
+                    .size(16.dp)
+                    .graphicsLayer {
+                        scaleX = 1.05f
+                        scaleY = 1.05f
+                    },
+            )
+            Spacer(Modifier.width(15.dp))
+            PclText(
+                text = name.ifBlank { "第三方登录" },
+                color = p.color3,
+                fontSize = 14,
+            )
+        }
+    }
+}
+
+/** 右栏当前显示哪一块登录页（可用项由版本的「登录方式」决定）。 */
+private enum class HomeLoginPage { Microsoft, Offline, Auth }
+
+/**
+ * `PageLoginAuth` —— 外置登录（authlib-injector / LittleSkin / 统一通行证）面板。
+ *
+ * 版式照 PCL 的启动页右栏：顶部居中「{服务器名} 登录」，中间留白（PCL 那里是角色皮肤
+ * 预览，没登录时就是空的），底部是 `邮箱 / 密码 / 记住密码 / 注册账号` 四件套。
+ *
+ * 没有「登录」按钮 —— 和 PCL 一致：填好之后直接按底下那个**启动游戏**，
+ * 启动链路（`PclRuntime.prepareAccount` → `PclThirdPartyLogin.ask`）会拿这里填的凭据
+ * 去认证服务器换 token 再启动，所以面板只需要把凭据交出去（见 [PclAuthLoginSettings]）。
+ */
+@Composable
+private fun PclAuthLoginPanel(
+    serverName: String,
+    baseUrl: String,
+    registerUrl: String,
+    account: Account?,
+    accounts: List<Account>,
+) {
+    val context = LocalContext.current
+    val runtime = LocalPclRuntime.current
+
+    if (baseUrl.isBlank()) {
+        // 版本里还没填认证服务器：给一句提示，别摆一个登不进去的输入框
+        Column(
+            modifier = Modifier.fillMaxSize(),
+            verticalArrangement = Arrangement.Center,
+            horizontalAlignment = Alignment.CenterHorizontally,
+        ) {
+            PclHint(
+                text = "还没有选择认证服务器。\n" +
+                        "回到主页点「第三方登录」胶囊，选一台服务器（或在版本设置里填）。",
+                theme = PclHintTheme.Blue,
+            )
+        }
+        return
+    }
+
+    val saved = remember(baseUrl) { PclAuthLoginSettings.load(context, baseUrl) }
+    val loggedIn = account?.takeIf { it.belongsToAuthServer(baseUrl) }
+    var email by remember(baseUrl) {
+        mutableStateOf(saved.email.ifEmpty { loggedIn?.otherAccount.orEmpty() })
+    }
+    var password by remember(baseUrl) { mutableStateOf(saved.password) }
+    var remember by remember(baseUrl) { mutableStateOf(saved.remember) }
+    var showAccountPicker by remember(baseUrl) { mutableStateOf(false) }
+
+    // 输入即同步给启动链路（内存那份），勾了「记住密码」才写盘
+    LaunchedEffect(baseUrl, email, password, remember) {
+        PclAuthLoginSettings.save(context, baseUrl, PclAuthLoginSettings.Saved(email, password, remember))
+    }
+
+    // 一个邮箱可能对应多个角色；按账户 ID 选择，而不是把邮箱填回输入框。
+    val savedAccounts = accounts.filter { it.belongsToAuthServer(baseUrl) }
+    if (showAccountPicker) {
+        PclSelectDialog(
+            title = "切换第三方账号",
+            options = savedAccounts.map { it.uniqueUUID.toString() to it.username },
+            current = loggedIn?.uniqueUUID?.toString(),
+            onSelect = { id ->
+                savedAccounts.firstOrNull { it.uniqueUUID.toString() == id }?.let { selected ->
+                    if (selected.uniqueUUID != loggedIn?.uniqueUUID) runtime.switchAccount(selected)
+                }
+                showAccountPicker = false
+            },
+            onDismiss = { showAccountPicker = false },
+            extraButtonText = "登录其他账号",
+            onExtraButton = {
+                showAccountPicker = false
+                runtime.signInToAuthServer(serverName, baseUrl, registerUrl)
+            },
+        )
+    }
+
+    // 标题不在这里画：PCL 把它画成了 `PanTypeOne` 那枚静态胶囊（见 [PclLoginTypeCapsule]），
+    // 位置在登录面板**上面**、和正版 / 离线那两枚胶囊同一行，所以由调用方负责。
+    Column(modifier = Modifier.fillMaxSize()) {
+        if (loggedIn != null) {
+            // ---- 已登录：整块换成和正版一样的「皮肤头像 + 角色名 + 按钮行」。
+            //      PCL 的 `PageLoginAuth` 只画输入框，没有已登录样式（它把这件事交给
+            //      `PageLoginMsSkin` 那一套去了），这里是照正版面板补的。
+            Box(
+                modifier = Modifier.weight(1f).fillMaxWidth(),
+                contentAlignment = Alignment.Center,
+            ) {
+                PclAuthAccountPanel(
+                    serverName = serverName,
+                    baseUrl = baseUrl,
+                    registerUrl = registerUrl,
+                    current = loggedIn,
+                    onSwitch = { showAccountPicker = true },
+                )
+            }
+            return@Column
+        }
+
+        if (savedAccounts.isNotEmpty()) {
+            Box(
+                modifier = Modifier.weight(1f).fillMaxWidth(),
+                contentAlignment = Alignment.Center,
+            ) {
+                PclButton(text = "选择第三方账号", onClick = { showAccountPicker = true })
+            }
+            return@Column
+        }
+
+        // 第一次登录这个服务器：填好资料后点「启动游戏」。
+        Box(modifier = Modifier.weight(1f).fillMaxWidth())
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            PclText(text = "邮箱", modifier = Modifier.width(36.dp))
+            Spacer(Modifier.width(8.dp))
+            PclTextBox(
+                value = email,
+                modifier = Modifier.weight(1f),
+                onValueChange = {
+                    if (email != it) password = ""
+                    email = it
+                },
+            )
+        }
+        Spacer(Modifier.height(9.dp))
+
+        // ---- 密码
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            PclText(text = "密码", modifier = Modifier.width(36.dp))
+            Spacer(Modifier.width(8.dp))
+            PclTextBox(
+                value = password,
+                modifier = Modifier.weight(1f),
+                secret = true,
+                onValueChange = { password = it },
+            )
+        }
+        Spacer(Modifier.height(11.dp))
+
+        // ---- 记住密码 / 注册账号（缩在输入框那一侧，对应 PCL 的 CheckRemember + BtnLink）
+        Row(
+            modifier = Modifier.fillMaxWidth().padding(start = 44.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            PclCheckBox(
+                text = "记住密码",
+                checked = remember,
+                onCheckedChange = { remember = it },
+            )
+            Spacer(Modifier.weight(1f))
+            if (registerUrl.isNotBlank()) {
+                PclTextButton(text = "注册账号") {
+                    runtime.openWebPage(registerUrl, "$serverName 注册账号")
+                }
+            }
+        }
+        Spacer(Modifier.height(16.dp))
+    }
+
+}
+
+/**
+ * 外置账户已登录面板 —— 版式与 [PclMicrosoftAccountPanel] **完全一致**：
+ *
+ * ```
+ * Row 0  Height=75             64×64 皮肤头像（居中贴顶）
+ * Row 1  Height=Auto MinHeight=30   角色名，17sp，居中、超长省略
+ * Row 2  Height=13             空行
+ * Row 3  Height=30             PanButtons：圆角 5、底色 ColorBrush8，3 枚 24dp 图标按钮
+ * Row 4  Height=19             空行
+ * ```
+ *
+ * 三枚按钮的含义换成外置登录那一套：**皮肤**（本地换皮 / 重新从服务器拉）·
+ * **服务器网站**（注册页 / 账号中心）· **切换账号**。几何常量直接复用
+ * [PCL_MS_SKIN_GRID_HEIGHT]，改一处两边一起动 —— 这两个面板并排切换时不能有位移。
+ */
+@Composable
+private fun PclAuthAccountPanel(
+    serverName: String,
+    baseUrl: String,
+    registerUrl: String,
+    current: Account,
+    onSwitch: () -> Unit,
+) {
+    val p = pclPalette
+    val context = LocalContext.current
+    val runtime = LocalPclRuntime.current
+    val scope = rememberCoroutineScope()
+
+    var skinToken by remember { mutableStateOf(0) }
+    var skinMenu by remember { mutableStateOf(false) }
+    var editMenu by remember { mutableStateOf(false) }
+
+    // 「修改皮肤」：外置账户的真皮肤由认证服务器给（`downloadYggdrasil`），
+    // 这里选的文件只覆盖本地那一份，语义和正版面板的「修改皮肤」相同。
+    // 选图 → 校验 → 询问手臂粗细 → 写入，全部在共用导入器里
+    val importSkin = rememberSkinImporter { skinToken++ }
+
+    // 老账户 / 上次拉皮肤失败：打开面板时补拉一次，别让头像一直停在默认 Steve。
+    LaunchedEffect(current.uniqueUUID) {
+        if (!current.getSkinFile().exists()) {
+            withContext(Dispatchers.IO) { runCatching { current.downloadYggdrasil() } }
+            skinToken++
+        }
+    }
+
+    Box(
+        modifier = Modifier.fillMaxWidth().height(PCL_MS_SKIN_GRID_HEIGHT),
+    ) {
+        // PanData：半透明底 + 五行网格
+        Box(modifier = Modifier.fillMaxSize().background(p.semiTransparent))
+
+        Column(modifier = Modifier.fillMaxSize()) {
+            Spacer(Modifier.height(75.dp))
+
+            Box(
+                modifier = Modifier.fillMaxWidth().heightIn(min = 30.dp).padding(horizontal = 8.dp),
+                contentAlignment = Alignment.Center,
+            ) {
+                Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                    Text(
+                        text = current.username,
+                        style = androidx.compose.ui.text.TextStyle(
+                            fontSize = 17.sp,
+                            color = p.color1,
+                            fontFamily = PclTextStyle.fontFamily,
+                        ),
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                    Spacer(Modifier.height(2.dp))
+                    Text(
+                        text = "第三方验证/LittleSkin",
+                        style = androidx.compose.ui.text.TextStyle(
+                            fontSize = 13.sp,
+                            color = p.gray2,
+                            fontFamily = PclTextStyle.fontFamily,
+                        ),
+                    )
+                }
+            }
+
+            Spacer(Modifier.height(6.dp))
+
+            Box(
+                modifier = Modifier.fillMaxWidth().height(30.dp),
+                contentAlignment = Alignment.Center,
+            ) {
+                Row(
+                    modifier = Modifier
+                        .clip(RoundedCornerShape(5.dp))
+                        // 【ZPCL CE】深色模式下这三个小图标的托盘底适配深色：原来固定用
+                        // p.color8（浅色板是 #EAF2FE 白），深色板没覆盖它仍是白的，深底上很突兀。
+                        // 深色改用深灰实底 #2A3343，蓝色图标(p.color4)在其上清晰可辨；浅色原样。
+                        .background(if (p.isDark) Color(0xFF2A3343) else p.color8)
+                        .padding(start = 10.dp, top = 3.dp, end = 9.dp, bottom = 3.dp),
+                    horizontalArrangement = Arrangement.spacedBy(9.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    PclIconButton(
+                        logo = PclIcons.loginMsSkin,
+                        size = 24.dp,
+                        logoSize = 14.dp,
+                        logoScale = 1.08f,
+                        contentDescription = "皮肤与披风",
+                        onClick = { skinMenu = true },
+                    )
+                    PclIconButton(
+                        logo = PclIcons.loginMsEdit,
+                        size = 24.dp,
+                        logoSize = 14.dp,
+                        logoScale = 1.1f,
+                        contentDescription = "服务器网站",
+                        onClick = { editMenu = true },
+                    )
+                    PclIconButton(
+                        logo = PclIcons.loginMsSwitch,
+                        size = 24.dp,
+                        logoSize = 14.dp,
+                        logoScale = 1.15f,
+                        contentDescription = "切换账号",
+                        onClick = onSwitch,
+                    )
+                }
+
+                DropdownMenu(
+                    expanded = skinMenu,
+                    onDismissRequest = { skinMenu = false },
+                    modifier = Modifier.background(p.white),
+                ) {
+                    DropdownMenuItem(
+                        text = { Text("修改皮肤", style = PclTextStyle.base(p)) },
+                        onClick = { skinMenu = false; importSkin(current) },
+                    )
+                    DropdownMenuItem(
+                        text = { Text("刷新皮肤", style = PclTextStyle.base(p)) },
+                        onClick = {
+                            skinMenu = false
+                            scope.launch {
+                                withContext(Dispatchers.IO) {
+                                    runCatching { current.downloadYggdrasil() }
+                                }
+                                skinToken++
+                                AccountsManager.refreshWardrobe()
+                                PclHintHost.push("已刷新皮肤。", PclHintTheme.Blue)
+                            }
+                        },
+                    )
+                }
+
+                // 外置账户没有「修改密码」这类统一路径：跳服务器自己的网站就对了
+                DropdownMenu(
+                    expanded = editMenu,
+                    onDismissRequest = { editMenu = false },
+                    modifier = Modifier.background(p.white),
+                ) {
+                    DropdownMenuItem(
+                        text = { Text("$serverName 网站", style = PclTextStyle.base(p)) },
+                        onClick = {
+                            editMenu = false
+                            runtime.openWebPage(
+                                registerUrl.ifBlank { baseUrl },
+                                "$serverName 网站",
+                            )
+                        },
+                    )
+                    if (registerUrl.isNotBlank()) {
+                        DropdownMenuItem(
+                            text = { Text("注册新账号", style = PclTextStyle.base(p)) },
+                            onClick = {
+                                editMenu = false
+                                runtime.openWebPage(registerUrl, "$serverName 注册账号")
+                            },
+                        )
+                    }
+                }
+            }
+
+            Spacer(Modifier.height(19.dp))
+        }
+
+        // Skin：64×64，居中贴顶（和正版面板同一层）
+        Box(modifier = Modifier.align(Alignment.TopCenter)) {
+            PclSkinAvatar(account = current, size = 64.dp, refreshKey = skinToken)
+        }
+    }
+}
+
+/**
+ * `PageLoginLegacy` —— 离线登录面板：64 头像 + 可直接输入玩家名的输入框。
+ *
+ * PCL 的输入框是可编辑 ComboBox：敲什么名字，头像就按那个名字的 UUID 预览默认皮肤，
+ * 名字直到启动时才被取用。Zalith 必须先有 `Account` 才能启动，
+ * 所以这里在「输入完成」（回车 / 收起键盘 / 点别处）时落库：
+ * 已有同名账户就切过去，没有就用这个名字新建一个离线账户。
+ */
+@Composable
+private fun PclOfflineLoginPanel(
+    runtime: PclRuntime,
+    account: Account?,
+    accounts: List<Account>,
+    name: String,
+    onNameChange: (String) -> Unit,
+    /** 「切换账号」图标：回到全部账号列表（档案管理）。 */
+    onSwitch: () -> Unit = {},
+) {
+    val p = pclPalette
+    val localAccounts = accounts.filter { it.isLocalAccount() }
+    val current = account?.takeIf { it.isLocalAccount() }
+
+    val typed = name.trim()
+
+    // 统一成「大头像 + 名字 + 换皮肤/编辑/切换」面板（与正版、外置账户同一套版式），
+    // 不再显示原版的名字输入框 —— 新建 / 切换账户都收进账号管理面板。
+    // runtime / accounts / onNameChange 仅为兼容调用方保留，当前面板不再直接使用。
+    var skinToken by remember { mutableStateOf(0) }
+    var skinMenu by remember { mutableStateOf(false) }
+    val importSkin = rememberSkinImporter { skinToken++ }
+
+    Box(modifier = Modifier.fillMaxWidth().height(PCL_MS_SKIN_GRID_HEIGHT)) {
+        // PanData：半透明底 + 五行网格
+        Box(modifier = Modifier.fillMaxSize().background(p.semiTransparent))
+
+        Column(modifier = Modifier.fillMaxSize()) {
+            Spacer(Modifier.height(75.dp))
+
+            Box(
+                modifier = Modifier.fillMaxWidth().heightIn(min = 30.dp).padding(horizontal = 8.dp),
+                contentAlignment = Alignment.Center,
+            ) {
+                Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                    Text(
+                        text = current?.username ?: typed.ifBlank { "离线账户" },
+                        style = androidx.compose.ui.text.TextStyle(
+                            fontSize = 17.sp,
+                            color = p.color1,
+                            fontFamily = PclTextStyle.fontFamily,
+                        ),
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                    Spacer(Modifier.height(2.dp))
+                    Text(
+                        text = "离线账号",
+                        style = androidx.compose.ui.text.TextStyle(
+                            fontSize = 13.sp,
+                            color = p.gray2,
+                            fontFamily = PclTextStyle.fontFamily,
+                        ),
+                    )
+                }
+            }
+
+            Spacer(Modifier.height(6.dp))
+
+            Box(
+                modifier = Modifier.fillMaxWidth().height(30.dp),
+                contentAlignment = Alignment.Center,
+            ) {
+                Row(
+                    modifier = Modifier
+                        .clip(RoundedCornerShape(5.dp))
+                        // 【ZPCL CE】深色模式下这三个小图标的托盘底适配深色：原来固定用
+                        // p.color8（浅色板是 #EAF2FE 白），深色板没覆盖它仍是白的，深底上很突兀。
+                        // 深色改用深灰实底 #2A3343，蓝色图标(p.color4)在其上清晰可辨；浅色原样。
+                        .background(if (p.isDark) Color(0xFF2A3343) else p.color8)
+                        .padding(start = 10.dp, top = 3.dp, end = 9.dp, bottom = 3.dp),
+                    horizontalArrangement = Arrangement.spacedBy(9.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    PclIconButton(
+                        logo = PclIcons.loginMsSkin,
+                        size = 24.dp,
+                        logoSize = 14.dp,
+                        logoScale = 1.08f,
+                        contentDescription = "换皮肤",
+                        onClick = { skinMenu = true },
+                    )
+                    PclIconButton(
+                        logo = PclIcons.loginMsEdit,
+                        size = 24.dp,
+                        logoSize = 14.dp,
+                        logoScale = 1.1f,
+                        contentDescription = "添加账户",
+                        onClick = { PclAccountManager.show() },
+                    )
+                    PclIconButton(
+                        logo = PclIcons.loginMsSwitch,
+                        size = 24.dp,
+                        logoSize = 14.dp,
+                        logoScale = 1.15f,
+                        contentDescription = "切换账号",
+                        onClick = onSwitch,
+                    )
+                }
+
+                DropdownMenu(
+                    expanded = skinMenu,
+                    onDismissRequest = { skinMenu = false },
+                    modifier = Modifier.background(p.white),
+                ) {
+                    DropdownMenuItem(
+                        text = { Text("修改皮肤", style = PclTextStyle.base(p)) },
+                        onClick = {
+                            skinMenu = false
+                            if (current != null) {
+                                importSkin(current)
+                            } else {
+                                PclHintHost.push("请先在「添加账户」面板里建一个离线账户。", PclHintTheme.Blue)
+                            }
+                        },
+                    )
+                }
+            }
+
+            Spacer(Modifier.height(19.dp))
+        }
+
+        // Skin：64×64，居中贴顶（和正版 / 外置面板同一层）
+        Box(modifier = Modifier.align(Alignment.TopCenter)) {
+            PclSkinAvatar(
+                account = current,
+                fallbackName = typed,
+                size = 64.dp,
+                refreshKey = skinToken,
+                onClick = {
+                    if (current != null) importSkin(current)
+                    else PclAccountManager.show()
+                },
+            )
+        }
+    }
+}
+
+// ---------------------------------------------------------------- 右侧面板
+
+/** `PageLaunchRight` —— 右侧信息流：提示条 + 自定义主页 + 启动日志卡片。 */
+@Composable
+fun PclHomeRight(nav: PclNavController) {
+    // 插件模式：首页整块换成插件声明的页面（内容全在插件里）
+    PclPluginMode.ensureLoaded()
+    PclPluginMode.homePage()?.let { page ->
+        PclPluginPageInline(page)
+        return
+    }
+
+    // PanCustom（自定义主页）：PCL 在 `UiCustomType` 为 预设/本地/联网 时把启动页
+    // 右侧整块换成自定义主页，左边的账户 / 版本面板照旧。
+    val context = LocalContext.current
+    val runtime = LocalPclRuntime.current
+
+    // 「侧边什么也没有」：整块右侧不画任何东西（连提示条和启动日志也不画）。
+    if (PclAppearance.homeType == PclHomeType.EMPTY) return
+
+    var reloadToken by remember { mutableStateOf(0) }
+    // 主页里 `EventType="弹出窗口"` 的标题 / 内容（PclConfirmDialog 展示）。
+    var homeDialog by remember { mutableStateOf<Pair<String, String>?>(null) }
+
+    // 「你知道吗？/ 回声洞」是 PCL 的内置预设（`PageLaunchRight.xaml.vb` 里 Case 0/1 的
+    // XAML 字面量）。这两张卡片**直接用 Compose 复刻**，完全不经过 XAML 转换器 ——
+    // 转换器只用来啃别人的主页文件，内置预设没必要冒那个风险。
+    if (PclAppearance.homeType == PclHomeType.PRESET) {
+        val preset = PclHomePresets.of(PclAppearance.homePreset)
+        if (preset != null && preset.isLocal) {
+            PclLocalPresetHome(preset = preset, reloadToken = reloadToken, onRefresh = { reloadToken++ })
+            return
+        }
+    }
+
+    // 远程预设 / 本地文件 / 联网更新：统一由 [PclHomeLoader] 解析成「网址」或「已转换的
+    // HTML」；远程 PCL 主页 XAML 会在 IO 线程下载并转换，所以这里异步等待。
+    var homeEntry by remember { mutableStateOf<PclHomeEntry?>(null) }
+    // 「默认」直接用下面的内置信息流，不要先闪一下「正在加载自定义主页」。
+    var resolved by remember {
+        mutableStateOf(PclAppearance.homeType == PclHomeType.DEFAULT)
+    }
+
+    LaunchedEffect(
+        PclAppearance.homeType,
+        PclAppearance.homePreset,
+        PclAppearance.homeNet,
+        PclAppearance.homeLocalFile,
+        reloadToken,
+    ) {
+        if (PclAppearance.homeType == PclHomeType.DEFAULT ||
+            PclAppearance.homeType == PclHomeType.EMPTY
+        ) {
+            homeEntry = null
+            resolved = true
+            return@LaunchedEffect
+        }
+        resolved = false
+        homeEntry = PclHomeLoader.resolve(context)
+        resolved = true
+    }
+
+    // 正在解析（预设里的远程 PCL 主页 XAML 要联网下载 + 转换，可能要点时间），
+    // 给一个明确的加载态，而不是先闪一下默认主页再跳回来。
+    if (!resolved) {
+        PclContent {
+            PclCard(modifier = Modifier.fillMaxWidth(), title = "自定义主页") {
+                PclText(text = "正在加载自定义主页…", color = pclPalette.gray2)
+            }
+            com.zalith.pcl.ui.pcl2.components.PclBottomSpacer()
+        }
+        return
+    }
+
+    if (homeEntry != null) {
+        PclCustomHomePage(
+            entry = homeEntry!!,
+            reloadToken = reloadToken,
+            onEvent = { type, data ->
+                // 主页里的内部按钮（PCL 的 EventType）：能在手机上做的就做，做不了的给明确提示。
+                when {
+                    type.contains("刷新") -> reloadToken++
+                    // 教程：`EventType="弹出窗口"`，EventData 格式是「标题|内容」。
+                    type.contains("弹出窗口") -> {
+                        val parts = data.split("|", limit = 2)
+                        homeDialog = parts[0].ifBlank { "提示" } to (parts.getOrNull(1) ?: "")
+                    }
+                    // 教程：`EventType="复制文本"`，把 EventData 放进剪贴板。
+                    type.contains("复制文本") -> {
+                        runCatching {
+                            val cm = context.getSystemService(android.content.Context.CLIPBOARD_SERVICE)
+                                    as android.content.ClipboardManager
+                            cm.setPrimaryClip(android.content.ClipData.newPlainText("PCL 主页", data))
+                        }.onSuccess {
+                            PclHintHost.push("已复制到剪贴板。", PclHintTheme.Green)
+                        }.onFailure {
+                            PclHintHost.push("复制失败。", PclHintTheme.Red)
+                        }
+                    }
+                    type.contains("启动游戏") -> {
+                        // EventData 是版本名（如 "26.4-snapshot-5"）。找到它、切为当前版本、直接启动。
+                        val target = runtime.versions.value
+                            .firstOrNull { it.getVersionName() == data }
+                        if (target == null) {
+                            PclHintHost.push(
+                                "没有找到版本「$data」，请先在「下载」页安装该版本。",
+                                PclHintTheme.Red,
+                            )
+                        } else {
+                            if (runtime.currentVersion.value?.getVersionName() != data) {
+                                runtime.selectVersion(target)
+                            }
+                            runtime.tryLaunch()
+                        }
+                    }
+                    type.contains("下载") && data.startsWith("http", true) ->
+                        runCatching {
+                            context.startActivity(
+                                android.content.Intent(
+                                    android.content.Intent.ACTION_VIEW,
+                                    android.net.Uri.parse(data),
+                                )
+                            )
+                        }.onFailure {
+                            PclHintHost.push("无法打开下载链接。", PclHintTheme.Red)
+                        }
+                    type.contains("打开网页") && data.startsWith("http", true) ->
+                        runCatching {
+                            context.startActivity(
+                                android.content.Intent(
+                                    android.content.Intent.ACTION_VIEW,
+                                    android.net.Uri.parse(data),
+                                )
+                            )
+                        }
+                    type.isNotBlank() ->
+                        PclHintHost.push("主页动作「$type」暂不支持。", PclHintTheme.Blue)
+                }
+            },
+        )
+        // 「弹出窗口」事件：用 PCL 的确认对话框显示标题 + 内容。
+        homeDialog?.let { (title, content) ->
+            PclConfirmDialog(
+                title = title,
+                content = content,
+                onConfirm = { homeDialog = null },
+                onDismiss = { homeDialog = null },
+            )
+        }
+        return
+    }
+
+    val p = pclPalette
+    val version by runtime.currentVersion.collectAsStateWithLifecycle()
+    val isLaunching = runtime.isLaunching
+    val liveLog by runtime.logLines.collectAsStateWithLifecycle()
+
+    // 未启动时展示上一次启动留下的日志文件内容
+    var fileLog by remember { mutableStateOf<List<String>>(emptyList()) }
+    LaunchedEffect(version, isLaunching) {
+        fileLog = if (isLaunching) emptyList() else runtime.readLatestLog(version)
+    }
+    val shownLines = (if (liveLog.isNotEmpty()) liveLog else fileLog).takeLast(HOME_LOG_LINES)
+
+    // 当前实例 servers.dat 里的服务器。和「版本设置 → 服务器」读的是同一份数据。
+    var servers by remember { mutableStateOf<List<ServerData>>(emptyList()) }
+    LaunchedEffect(version) {
+        val current = version
+        servers = withContext(Dispatchers.IO) {
+            if (current == null) {
+                emptyList()
+            } else {
+                runCatching {
+                    AllServers().also {
+                        it.loadServers(File(current.getGameDir(), "servers.dat"))
+                    }.serverList.toList()
+                }.getOrDefault(emptyList())
+            }
+        }
+    }
+
+    PclContent {
+        // 快速进入服务器：读取当前实例的 servers.dat，点一行直接带 quickPlay 启动。
+        PclCard(modifier = Modifier.fillMaxWidth(), title = "快速进入服务器") {
+            Column {
+                if (version == null) {
+                    PclHint(
+                        text = "还没有选择游戏版本。先在左侧选择版本，这里会列出它已经添加的服务器。",
+                        theme = PclHintTheme.Blue,
+                    )
+                } else if (servers.isEmpty()) {
+                    PclHint(
+                        text = "这个实例还没有添加服务器。可以在「版本设置 → 服务器」里添加，" +
+                            "加好后这里会自动出现。",
+                        theme = PclHintTheme.Blue,
+                    )
+                } else {
+                    servers.forEachIndexed { index, server ->
+                        if (index > 0) {
+                            Spacer(Modifier.height(6.dp))
+                        }
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .clickable { version?.let { runtime.playServer(it, server.originIp) } }
+                                .padding(vertical = 7.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            Column(modifier = Modifier.weight(1f)) {
+                                PclText(
+                                    text = server.name.ifBlank { server.originIp },
+                                    fontSize = 14,
+                                )
+                                PclText(
+                                    text = server.originIp,
+                                    color = p.gray2,
+                                    fontSize = 11,
+                                )
+                            }
+                            PclTextButton(
+                                text = "进入",
+                                onClick = { version?.let { runtime.playServer(it, server.originIp) } },
+                            )
+                        }
+                    }
+                }
+            }
+        }
+        Spacer(Modifier.height(15.dp))
+
+        // PanCustom（自定义主页）
+        // 「你知道吗」的内置文案已删除：只显示官网审核通过的文案，拉不到就整张卡不画。
+        val homeHint = rememberRemoteText("hint")
+        if (homeHint.isNotBlank()) {
+            PclCard(modifier = Modifier.fillMaxWidth(),
+                title = "你知道吗？",
+                contentPadding = PaddingValues(start = 25.dp, top = 40.dp, end = 23.dp, bottom = 15.dp),
+            ) {
+                PclText(text = homeHint)
+            }
+            Spacer(Modifier.height(15.dp))
+        }
+
+        // PanLog（启动日志卡片）
+        PclCard(modifier = Modifier.fillMaxWidth(),
+            title = PclStrings.LangLaunchRightLog,
+            contentPadding = PaddingValues(start = 20.dp, top = 38.dp, end = 20.dp, bottom = 18.dp),
+        ) {
+            Column {
+                Row(
+                    modifier = Modifier.fillMaxWidth().padding(bottom = 8.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    PclText(
+                        text = when {
+                            isLaunching -> "启动中…（下方为 JVM 实时日志）"
+                            shownLines.isEmpty() -> "暂无日志，启动一次游戏后这里会显示日志内容。"
+                            else -> "上次启动日志（${shownLines.size} 行）"
+                        },
+                        color = p.gray3,
+                        fontSize = 12,
+                        modifier = Modifier.weight(1f),
+                    )
+                    PclTextButton(
+                        text = "清空",
+                        onClick = {
+                            runtime.clearLog()
+                            // 只清 buffer 是不够的：liveLog 一空，shownLines 立刻回退到
+                            // fileLog（磁盘里上次启动的日志），看起来像「点了没反应」。
+                            fileLog = emptyList()
+                        },
+                    )
+                }
+                shownLines.forEach { line ->
+                    Text(
+                        text = line,
+                        style = androidx.compose.ui.text.TextStyle(
+                            fontSize = 13.sp,
+                            color = p.color1,
+                            // 全局替换：导入了自定义字体就跟从全局，否则日志保留等宽
+                            fontFamily = if (PclAppearance.hasCustomFont) PclTextStyle.fontFamily else FontFamily.Monospace,
+                        ),
+                    )
+                }
+            }
+        }
+        com.zalith.pcl.ui.pcl2.components.PclBottomSpacer()
+    }
+}
+
+private fun formatSpeed(bytes: Long): String = when {
+    bytes >= 1024L * 1024L -> "%.1f MB/s".format(bytes / 1024.0 / 1024.0)
+    bytes >= 1024L -> "%.0f KB/s".format(bytes / 1024.0)
+    else -> "$bytes B/s"
+}
+
+/**
+ * PCL 的内置主页预设「你知道吗？/ 回声洞」的 Compose 原生实现。
+ *
+ * 对应 `PageLaunchRight.xaml.vb:44-58` 里 Case 0 / Case 1 的两段 XAML 字面量：
+ * 一张 `MyCard`（标题 + 正文 `TextBlock`），右上角一个刷新按钮（`MyIconButton`）。
+ * 这里直接用 [PclCard] / [PclText] / [PclTextButton] 复刻，**不经过 XAML 转换器** ——
+ * 内置内容本来就有现成的 Compose 控件可用，没必要让通用转换器去冒险。
+ */
+@Composable
+private fun PclLocalPresetHome(
+    preset: PclHomePresetEntry,
+    reloadToken: Int,
+    onRefresh: () -> Unit,
+) {
+    val isEcho = preset.id == 1
+    // 每次刷新换一条随机内容（对应 PCL 的 {hint} / {cave} 占位符随机替换）；
+    // 优先联网抓官网已审核文案，抓不到回退本地。
+    val text = rememberRemoteText(if (isEcho) "cave" else "hint", reloadToken)
+
+    // 原来的顶部条（「自定义主页 / 刷新主页」）已整行删除，卡片右上角的「刷新」按钮也去掉了；
+    // 换一条的方式改成**直接点正文文字**，少两层视觉噪音。
+    PclContent {
+        // 内置文案已删：官网没审核内容时「你知道吗」不再画空卡（回声洞有占位文案）
+        if (text.isNotBlank()) {
+            PclCard(
+                modifier = Modifier.fillMaxWidth(),
+                title = if (isEcho) "回声洞" else "你知道吗？",
+                contentPadding = PaddingValues(start = 25.dp, top = 40.dp, end = 23.dp, bottom = 15.dp),
+            ) {
+                PclText(
+                    text = text,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clickable { onRefresh() },
+                )
+            }
+        }
+        com.zalith.pcl.ui.pcl2.components.PclBottomSpacer()
+    }
+}
+
+/**
+ * `PageLaunchRight.PanCustom` —— 自定义主页。
+ *
+ * PCL 这里是内嵌的 WebBrowser 控件；Android 上用同一个内置 WebView 组件承载，
+ * 顶部补一行「刷新主页」按钮（对应 `BtnCustomRefresh`）。
+ * 「网址」直接加载；「HTML」（PCL 主页 XAML 的转换结果 / 内置预设）用 loadData 渲染。
+ */
+@Composable
+private fun PclCustomHomePage(
+    entry: PclHomeEntry,
+    reloadToken: Int,
+    onEvent: ((type: String, data: String) -> Unit)? = null,
+) {
+    // 换 key 才能让 WebView 真的重建（AndroidView 的 factory 只会跑一次）：
+    // reloadToken 变化（主页里的「刷新」按钮）或内容变化都会触发重建。
+    key(entry, reloadToken) {
+        when (entry) {
+            is PclHomeEntry.Web -> PclInlineWeb(
+                url = entry.url,
+                modifier = Modifier.fillMaxSize(),
+                // 主页必须在「自定义背景」之上当透明层用，否则整块被刷成白色
+                transparent = true,
+            )
+            is PclHomeEntry.Html -> PclInlineHtml(
+                html = entry.html,
+                modifier = Modifier.fillMaxSize(),
+                onEvent = onEvent,
+                transparent = true,
+            )
+        }
+    }
+}

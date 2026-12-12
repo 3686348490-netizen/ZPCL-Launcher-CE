@@ -1,0 +1,770 @@
+/*
+ * ZPCL Launcher —— Zalith Launcher 2 的修改版（非官方）。
+ * 上游版权：Copyright (C) 2025 MovTery <movtery228@qq.com> and contributors
+ * 本文件自 2026 年起被修改；修改声明与名称/标识的处理见仓库根目录 NOTICE.md。
+ *
+ * 本程序为自由软件：你可以依据 GNU 通用公共许可证第 3 版（或更高版本）重新发布
+ * 和/或修改它。分发时请保留本声明、上游版权与 LICENSE。
+ */
+
+/*
+ * Zalith Launcher 2
+ * Copyright (C) 2025 MovTery <movtery228@qq.com> and contributors
+ *
+ * This program is free software: you can redistribute it and/or modify
+ * it under the terms of the GNU General Public License as published by
+ * the Free Software Foundation, either version 3 of the License, or
+ * (at your option) any later version.
+ *
+ * This program is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.
+ * See the GNU General Public License for more details.
+ *
+ * You should have received a copy of the GNU General Public License
+ * along with this program.  If not, see <https://www.gnu.org/licenses/gpl-3.0.txt>.
+ */
+
+package com.zalith.pcl.setting
+
+import android.os.Build
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.toArgb
+import com.materialkolor.PaletteStyle
+import com.movtery.layer_controller.utils.snap.SnapMode
+import com.zalith.pcl.BuildKeys
+import com.zalith.pcl.game.download.assets.platform.Platform
+import com.zalith.pcl.game.path.GamePathManager
+import com.zalith.pcl.game.version.installed.GraphicsApi
+import com.zalith.pcl.setting.enums.MouseTouchBlockMode
+import com.zalith.pcl.setting.enums.ActionMenuSide
+import com.zalith.pcl.setting.enums.AppLanguage
+import com.zalith.pcl.setting.enums.BackgroundBlur
+import com.zalith.pcl.setting.enums.DarkMode
+import com.zalith.pcl.setting.enums.FpsDisplayMode
+import com.zalith.pcl.setting.enums.GamepadInputMode
+import com.zalith.pcl.setting.enums.GestureActionType
+import com.zalith.pcl.setting.enums.MirrorSourceType
+import com.zalith.pcl.setting.enums.MouseControlMode
+import com.zalith.pcl.setting.enums.ResolutionRule
+import com.zalith.pcl.ui.control.HotbarRule
+import com.zalith.pcl.ui.control.gamepad.JoystickMode
+import com.zalith.pcl.ui.control.mouse.CENTER_HOTSPOT
+import com.zalith.pcl.ui.control.mouse.CursorHotspot
+import com.zalith.pcl.ui.control.mouse.LEFT_TOP_HOTSPOT
+import com.zalith.pcl.ui.theme.ColorThemeType
+import com.zalith.pcl.utils.animation.TransitionAnimationType
+
+object AllSettings : SettingsRegistry() {
+    //Renderer
+    /**
+     * 全局渲染器
+     */
+    val renderer = stringSetting("renderer", "")
+
+    /**
+     * 渲染器自动兼容。
+     *
+     * 开启后，若实例的 mods 里装了对桌面 OpenGL 3.3+ 有硬性要求的模组（Sodium、Iris 等），
+     * 而当前渲染器又落在 GL4ES 翻译层上（会在加载界面直接卡死），启动器会自动换用
+     * Kopper Zink 启动这一次游戏，用户无需手动改任何设置。
+     *
+     * 只在渲染器设置为「自动选择」时生效；用户手动指定过渲染器则不会被打断。
+     */
+    val autoRendererCompat = boolSetting("autoRendererCompat", true)
+
+    /**
+     * Vulkan 驱动器
+     */
+    val vulkanDriver = stringSetting("vulkanDriver", "default turnip")
+
+    /**
+     * 图形 API（Minecraft 26.2+）
+     */
+    val graphicsApi = enumSetting("graphicsApi", GraphicsApi.DEFAULT_OPENGL)
+
+    /**
+     * 分辨率
+     */
+    val resolutionRatio = intSetting("resolutionRatio", 100, 25..300)
+
+    /**
+     * 分辨率规则
+     */
+    val resolutionRule = enumSetting("resolutionRule", ResolutionRule.PERCENTAGE)
+
+    /**
+     * 自定义分辨率宽度，0 表示尚未初始化
+     */
+    val customResolutionWidth = intSetting("customResolutionWidth", 0)
+
+    /**
+     * 自定义分辨率高度，0 表示尚未初始化
+     */
+    val customResolutionHeight = intSetting("customResolutionHeight", 0)
+
+    /**
+     * 游戏页面全屏化
+     */
+    val gameFullScreen = boolSetting("gameFullScreen", true)
+
+    /**
+     * 使用 SurfaceView 渲染
+     */
+    val useSurfaceView = boolSetting("useSurfaceView", false)
+
+    /**
+     * 持续性能模式
+     */
+    val sustainedPerformance = boolSetting("sustainedPerformance", false)
+
+    /**
+     * 使用系统的 Vulkan 驱动
+     */
+    val zinkPreferSystemDriver = boolSetting("zinkPreferSystemDriver", false)
+
+    /**
+     * Zink 垂直同步
+     */
+    val vsyncInZink = boolSetting("vsyncInZink", false)
+
+    /**
+     * 启用着色器日志输出
+     */
+    val dumpShaders = boolSetting("dumpShaders", false)
+
+    //Game
+    /**
+     * 版本隔离
+     */
+    val versionIsolation = boolSetting("versionIsolation", true)
+
+    /**
+     * 不检查游戏完整性
+     */
+    val skipGameIntegrityCheck = boolSetting("skipGameIntegrityCheck", false)
+
+    /**
+     * 版本自定义信息
+     */
+    val versionCustomInfo = stringSetting("versionCustomInfo", "${BuildKeys.LAUNCHER_SHORT_NAME}[zl_version]")
+
+    /**
+     * 启动器的Java环境
+     */
+    val javaRuntime = stringSetting("javaRuntime", "")
+
+    /**
+     * 自动选择Java环境
+     */
+    val autoPickJavaRuntime = boolSetting("autoPickJavaRuntime", true)
+
+    /**
+     * 游戏内存分配大小
+     */
+    val ramAllocation = intSetting("ramAllocation", null, min = 256)
+
+    /**
+     * 自定义Jvm启动参数
+     */
+    val jvmArgs = stringSetting("jvmArgs", "")
+
+    /**
+     * 已禁用的原生库插件列表
+     */
+    val disableNativeLibPlugins = stringListSetting("nativeLibPlugins", emptyList())
+
+    /**
+     * 启动游戏时自动展示日志，直到游戏开始渲染
+     */
+    val showLogAutomatic = boolSetting("showLogAutomatic", false)
+
+    /**
+     * 日志字体大小
+     */
+    val logTextSize = intSetting("logTextSize", 15, 5..20)
+
+    /**
+     * 日志缓冲区刷新时间
+     */
+    val logBufferFlushInterval = intSetting("logBufferFlushInterval", 200, 100..1000)
+
+    /**
+     * 音频缓冲档位：0 低延迟 / 1 均衡 / 2 稳定。
+     *
+     * 游戏声音走 OpenAL（Android 上后端是 OpenSL），默认缓冲偏大，
+     * 听感上就是「声音比画面慢一拍」。这里控制 OpenAL Soft 的 period 数与每段帧数：
+     * 越小延迟越低，但设备跟不上时会爆音，所以留了三档给用户自己权衡。
+     */
+    val audioBufferLevel = intSetting("audioBufferLevel", 1, 0..2)
+
+    //Control
+    /**
+     * 实体鼠标控制
+     */
+    val physicalMouseMode = boolSetting("physicalMouseMode", true)
+
+    /**
+     * 按键键值，按下按键呼出输入法
+     */
+    val physicalKeyImeCode = intSetting("physicalKeyImeCode", null)
+
+    /**
+     * 摇杆自动前进锁。
+     *
+     * 关闭（默认）：松手必定回中，不会自己一直走；
+     * 开启：推到上方超过锁定阈值后松手，摇杆会锁在前进方向，再点一下摇杆取消。
+     */
+    val joystickForwardLock = boolSetting("joystickForwardLock", false)
+
+    /**
+     * 隐藏虚拟鼠标
+     */
+    val hideMouse = boolSetting("hideMouse", false)
+
+    /**
+     * 虚拟鼠标大小（Dp）
+     */
+    val mouseSize = intSetting("mouseSize", 24, 5..50)
+
+    /**
+     * 虚拟鼠标箭头热点坐标
+     */
+    val arrowMouseHotspot = parcelableSetting("arrowMouseHotspot", LEFT_TOP_HOTSPOT)
+
+    /**
+     * 虚拟鼠标链接选择热点坐标
+     */
+    val linkMouseHotspot = parcelableSetting("linkMouseHotspot", CursorHotspot(xPercent = 23, yPercent = 0))
+
+    /**
+     * 虚拟鼠标输入选择热点坐标
+     */
+    val iBeamMouseHotspot = parcelableSetting("iBeamMouseHotspot", CENTER_HOTSPOT)
+
+    /**
+     * 虚拟鼠标十字热点坐标
+     */
+    val crossHairMouseHotspot = parcelableSetting("crossHairMouseHotspot", CENTER_HOTSPOT)
+
+    /**
+     * 虚拟鼠标调整大小（上下）热点坐标
+     */
+    val resizeNSMouseHotspot = parcelableSetting("resizeNSMouseHotspot", CENTER_HOTSPOT)
+
+    /**
+     * 虚拟鼠标调整大小（左右）热点坐标
+     */
+    val resizeEWMouseHotspot = parcelableSetting("resizeEWMouseHotspot", CENTER_HOTSPOT)
+
+    /**
+     * 虚拟鼠标调整大小（全部方向）热点坐标
+     */
+    val resizeAllMouseHotspot = parcelableSetting("resizeAllMouseHotspot", CENTER_HOTSPOT)
+
+    /**
+     * 虚拟鼠标禁止/无效操作热点坐标
+     */
+    val notAllowedMouseHotspot = parcelableSetting("notAllowedMouseHotspot", CENTER_HOTSPOT)
+
+    /**
+     * 虚拟鼠标灵敏度
+     */
+    val cursorSensitivity = intSetting("cursorSensitivity", 100, 25..300)
+
+    /**
+     * 被抓获指针移动灵敏度
+     */
+    val mouseCaptureSensitivity = intSetting("mouseCaptureSensitivity", 100, 25..300)
+
+    /**
+     * 虚拟鼠标控制模式
+     */
+    val mouseControlMode = enumSetting("mouseControlMode", MouseControlMode.SLIDE)
+
+    /**
+     * 鼠标控制长按延迟
+     */
+    val mouseLongPressDelay = intSetting("mouseLongPressDelay", 300, 100..1000)
+
+    /**
+     * 是否开启虚拟鼠标点击操作
+     */
+    val enableMouseClick = boolSetting("enableMouseClick", true)
+
+    /**
+     * 是否启用手柄控制
+     */
+    val gamepadControl = boolSetting("gamepadControl", true)
+
+    /**
+     * SDL 下是否允许自动唤起输入法
+     */
+    val sdlAutoShowIme = boolSetting("sdlAutoShowIme", true)
+
+    /**
+     * 手柄输入模式（映射虚拟按键 / SDL 直通）
+     */
+    val gamepadInputMode = enumSetting("gamepadInputMode", GamepadInputMode.Mapped)
+
+    /**
+     * 是否已完成手柄输入模式的选择询问
+     */
+    val gamepadInputModePrompted = boolSetting("gamepadInputModePrompted", false)
+
+    /**
+     * 摇杆死区缩放
+     */
+    val gamepadDeadZoneScale = intSetting("gamepadDeadZoneScale", 100, 50..200)
+
+    /**
+     * 手柄映射配置
+     */
+    val gamepadMappingConfig = stringSetting("gamepadMappingConfig", "default")
+
+    /**
+     * 摇杆控制模式
+     */
+    val joystickControlMode = enumSetting("joystickControlMode", JoystickMode.LeftMovement)
+
+    /**
+     * 手柄摇杆控制鼠标指针时的灵敏度
+     */
+    val gamepadCursorSensitivity = intSetting("gamepadCursorSensitivity", 100, 25..300)
+
+    /**
+     * 手柄摇杆控制游戏视角时的灵敏度
+     */
+    val gamepadCameraSensitivity = intSetting("gamepadCameraSensitivity", 100, 25..300)
+
+    /**
+     * 手势控制
+     */
+    val gestureControl = boolSetting("gestureControl", false)
+
+    /**
+     * 手势控制点击时触发的鼠标按钮
+     */
+    val gestureTapMouseAction = enumSetting("gestureTapMouseAction", GestureActionType.MOUSE_RIGHT)
+
+    /**
+     * 手势控制长按时触发的鼠标按钮
+     */
+    val gestureLongPressMouseAction = enumSetting("gestureLongPressMouseAction", GestureActionType.MOUSE_LEFT)
+
+    /**
+     * 手势控制长按延迟
+     */
+    val gestureLongPressDelay = intSetting("gestureLongPressDelay", 300, 100..1000)
+
+    /**
+     * 陀螺仪控制
+     */
+    val gyroscopeControl = boolSetting("gyroscopeControl", false)
+
+    /**
+     * 陀螺仪控制灵敏度
+     */
+    val gyroscopeSensitivity = intSetting("gyroscopeSensitivity", 100, 25..300)
+
+    /**
+     * 陀螺仪采样率
+     */
+    val gyroscopeSampleRate = intSetting("gyroscopeSampleRate", 16, 5..50)
+
+    /**
+     * 陀螺仪数值平滑
+     */
+    val gyroscopeSmoothing = boolSetting("gyroscopeSmoothing", true)
+
+    /**
+     * 陀螺仪平滑处理的窗口大小
+     */
+    val gyroscopeSmoothingWindow = intSetting("gyroscopeSmoothingWindow", 4, 2..10)
+
+    /**
+     * 反转 X 轴
+     */
+    val gyroscopeInvertX = boolSetting("gyroscopeInvertX", false)
+
+    /**
+     * 反转 Y 轴
+     */
+    val gyroscopeInvertY = boolSetting("gyroscopeInvertY", false)
+
+    //Launcher
+    /**
+     * 颜色主题色
+     * Android 12+ 默认动态主题色
+     */
+    val launcherColorTheme = enumSetting(
+        "launcherColorTheme",
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) ColorThemeType.DYNAMIC
+        else ColorThemeType.EMBERMIRE
+    )
+
+    /**
+     * 自定义颜色主题色
+     */
+    val launcherCustomColor = intSetting("launcherCustomColor", Color.Blue.toArgb())
+
+    /**
+     * 自定义颜色配色风格
+     */
+    val launcherCustomPaletteStyle = enumSetting("launcherCustomPaletteStyle", PaletteStyle.TonalSpot)
+
+    /**
+     * 启动器UI深色主题
+     */
+    val launcherDarkMode = enumSetting("launcherDarkMode", DarkMode.FollowSystem)
+
+    /**
+     * 启动器语言
+     */
+    val launcherLanguage = enumSetting("launcherLanguage", AppLanguage.FOLLOW_SYSTEM)
+
+    /**
+     * 启动器部分屏幕全屏
+     */
+    val launcherFullScreen = boolSetting("launcherFullScreen", true)
+
+    /**
+     * 主界面使用 PCL2 风格界面
+     *
+     * 为 true 时，点图标启动后进入 [com.zalith.pcl.ui.activities.Pcl2Activity]；
+     * 为 false 时进入 Zalith 原生的 Material 界面。
+     */
+    val usePcl2Ui = boolSetting("usePcl2Ui", true)
+
+    /**
+     * 持续型节日彩蛋效果
+     */
+    val launcherFestivalEffects = boolSetting("launcherFestivalEffects", true)
+
+    /**
+     * 动画倍速
+     */
+    val launcherAnimateSpeed = intSetting("launcherAnimateSpeed", 5, 0..10)
+
+    /**
+     * 动画幅度
+     */
+    val launcherAnimateExtent = intSetting("launcherAnimateExtent", 5, 0..10)
+
+    /**
+     * 启动器页面切换动画类型
+     */
+    val launcherSwapAnimateType = enumSetting("launcherSwapAnimateType", TransitionAnimationType.JELLY_BOUNCE)
+    /** PCL 界面的切换动画总开关（上游 2.8 新增，我们的分支原先只有动画类型）。 */
+    val sfpewPluginLayer = boolSetting("sfpewPluginLayer", false)
+    val sfpewRelaxedContext = boolSetting("sfpewRelaxedContext", false)
+    val requestMaxRefreshRate = boolSetting("requestMaxRefreshRate", true)
+    val mouseTouchBlockMode = enumSetting("mouseTouchBlockMode", MouseTouchBlockMode.NONE)
+    val imeMagnifierAutoShow = boolSetting("imeMagnifierAutoShow", true)
+    val launcherSwapAnimEnabled = boolSetting("launcherSwapAnimEnabled", true)
+    /** 切换动画速度档位（1..30，10 为默认）。 */
+    val launcherAnimateSpeedLevel = intSetting("launcherAnimateSpeedLevel", 10, 1..30)
+    /** 赞助者报告上次展示的月份（上游 2.8 新增）。 */
+    val lastSponsorReportMonth = stringSetting("lastSponsorReportMonth", "")
+
+    /**
+     * 主界面操作菜单的停泊侧
+     */
+    val launcherActionMenuSide = enumSetting("launcherActionMenuSide", ActionMenuSide.END)
+
+    /**
+     * 启动器背景元素不透明度
+     */
+    val launcherBackgroundOpacity = intSetting("launcherBackgroundOpacity", 80, 20..100)
+
+    /**
+     * 启动器视频背景音量
+     */
+    val videoBackgroundVolume = intSetting("videoBackgroundVolume", 0, 0..100)
+
+    /**
+     * 启动器背景模糊效果
+     */
+    val backgroundBlur = intSetting("backgroundBlur", 0, 0..40)
+
+    /**
+     * 启动器背景模糊效果类型
+     */
+    val backgroundBlurType = enumSetting("backgroundBlurType", BackgroundBlur.Background)
+
+    /**
+     * 启动器上次检查更新时，用户选择忽略的版本号
+     */
+    val lastIgnoredVersion = intSetting("lastIgnoredVersion", null)
+
+    /**
+     * 启动器日志保留天数
+     */
+    val launcherLogRetentionDays = intSetting("launcherLogRetentionDays", 7, 1..14)
+
+    /**
+     * 游戏内容下载源
+     */
+    val gameDownloadSource = enumSetting(
+        "gameDownloadSource",
+        MirrorSourceType.AUTO,
+        MirrorSourceType.LEGACY_NAMES
+    )
+
+    /**
+     * 「自动」档是否按实测速度挑选下载源
+     *
+     * 打开后「游戏内容下载源 = 自动」这一档会使用 [gameDownloadFastestSource] 记录的实测最快源，
+     * 而不是只按「是否中国大陆」静态判定；关掉就退回原来的静态判定。
+     */
+    val gameDownloadSourceProbe = boolSetting("gameDownloadSourceProbe", true)
+
+    /**
+     * 上次测速选出的最快下载源（[MirrorSourceType.AUTO] = 还没测过）
+     */
+    val gameDownloadFastestSource = enumSetting(
+        "gameDownloadFastestSource",
+        MirrorSourceType.AUTO
+    )
+
+    /**
+     * 上次测速时间（毫秒时间戳），用于判断结果是否过期
+     */
+    val gameDownloadProbeTime = longSetting("gameDownloadProbeTime", 0L)
+
+    /**
+     * 资源平台下载源
+     */
+    val assetPlatformSource = enumSetting(
+        "assetPlatformSource",
+        MirrorSourceType.AUTO,
+        MirrorSourceType.LEGACY_NAMES
+    )
+
+    /**
+     * 下载的最大线程数（同时下载的文件数）。
+     *
+     * 对应 PCL2「设置 → 下载 → 最大线程数」的滑条，默认 **32**。调小能明显减少
+     * 弱网/慢存储下的超时与失败重试，调大更适合带宽充足的网络。
+     * 各下载器统一读 [com.zalith.pcl.game.version.download.currentDownloadThreads]。
+     */
+    val downloadThreads = intSetting("downloadThreads", 32, 1..128)
+
+    /**
+     * 老用户的默认值迁移：把「还停在旧默认 16」的那批人一起抬到 32。
+     *
+     * 只改仍等于旧默认值的存档；手动调过的（8、64…）一律不动 —— 那是用户自己的选择。
+     * 用独立开关记一笔，迁移只做一次，之后用户再把滑条拖回 16 也不会被悄悄改掉。
+     */
+    private val threadsDefault32Migrated = boolSetting("threadsDefault32Migrated", false)
+
+    /**
+     * 「版本自定义信息」的默认值换过一次。
+     *
+     * 原默认值拼的是内部标识符，于是版本设置页会把这个名字（`ZalithLauncher[zl_version]`）
+     * 原样显示出来；现在默认改用对外短名 `ZPCL[zl_version]`。
+     * 只迁移**仍等于旧默认值**的存档，用户自己改过的内容一律不动。
+     */
+    private val versionCustomInfoMigrated = boolSetting("versionCustomInfoMigrated", false)
+
+    init {
+        runCatching {
+            if (!threadsDefault32Migrated.getValue()) {
+                val stored = launcherMMKV().getInt("downloadThreads", -1)
+                if (stored == 16) launcherMMKV().putInt("downloadThreads", 32)
+                threadsDefault32Migrated.save(true)
+            }
+        }
+        runCatching {
+            if (!versionCustomInfoMigrated.getValue()) {
+                val oldDefault = "${BuildKeys.LAUNCHER_IDENTIFIER}[zl_version]"
+                val newDefault = "${BuildKeys.LAUNCHER_SHORT_NAME}[zl_version]"
+                if (launcherMMKV().getString("versionCustomInfo", null) == oldDefault) {
+                    launcherMMKV().putString("versionCustomInfo", newDefault)
+                }
+                versionCustomInfoMigrated.save(true)
+            }
+        }
+    }
+
+    //Control
+    /**
+     * 全局默认控制布局文件名
+     */
+    val controlLayout = stringSetting("controlLayout", "")
+
+    //Other
+    /**
+     * 当前选择的账号
+     */
+    val currentAccount = stringSetting("currentAccount", "")
+
+    /**
+     * 当前选择的游戏目录id
+     */
+    val currentGamePathId = stringSetting("currentGamePathId", GamePathManager.DEFAULT_ID)
+
+    /**
+     * 启动器任务菜单是否展开
+     */
+    val launcherTaskMenuExpanded = boolSetting("launcherTaskMenuExpanded", true)
+
+    /**
+     * 在游戏菜单悬浮窗上显示帧率
+     */
+    val showFPS = boolSetting("showFPS", true)
+
+    /**
+     * 游戏内帧率的展示模式
+     */
+    val fpsDisplayMode = enumSetting("fpsDisplayMode", FpsDisplayMode.NUMBER)
+
+    /**
+     * 在游戏菜单悬浮窗上显示内存
+     */
+    val showMemory = boolSetting("showMemory", false)
+
+    /**
+     * 在游戏画面上展示菜单悬浮窗
+     */
+    val showMenuBall = boolSetting("showMenuBall", true)
+
+    /**
+     * 游戏菜单悬浮窗位置
+     */
+    val menuBallPos = offsetSetting("menuBallPos", Offset.Zero)
+
+    /**
+     * 游戏菜单悬浮窗不透明度
+     */
+    val menuBallOpacity = intSetting("menuBallOpacity", 100, 20..100)
+
+    /**
+     * 快捷栏判定箱计算规则
+     */
+    val hotbarRule = enumSetting("hotbarRule", HotbarRule.Auto)
+
+    /**
+     * 快捷栏宽度百分比
+     */
+    val hotbarWidth = intSetting("hotbarWidth", 500, 0..1000)
+
+    /**
+     * 快捷栏高度百分比
+     */
+    val hotbarHeight = intSetting("hotbarHeight", 100, 0..1000)
+
+    /**
+     * 快捷栏双击与副手交换物品
+     */
+    val hotbarDoubleClick = boolSetting("hotbarDoubleClick", true)
+
+    /**
+     * 快捷栏长按丢弃所选物品
+     */
+    val hotbarLongClick = boolSetting("hotbarLongClick", true)
+
+    /**
+     * 快捷栏长按快捷栏触发延迟
+     */
+    val hotbarLongClickDelay = intSetting("hotbarLongClickDelay", 300, 100..1000)
+
+    /**
+     * 游戏内控制布局的整体不透明度
+     */
+    val controlsOpacity = intSetting("controlsOpacity", 100, 0..100)
+
+    /**
+     * 控制布局编辑器：是否开启控件吸附功能
+     */
+    val editorEnableWidgetSnap = boolSetting("editorEnableWidgetSnap", true)
+
+    /**
+     * 控制布局编辑器：是否在所有控件层范围内吸附
+     */
+    val editorSnapInAllLayers = boolSetting("editorSnapInAllLayers", false)
+
+    /**
+     * 控制布局编辑器：控件吸附模式
+     */
+    val editorWidgetSnapMode = enumSetting("editorWidgetSnapMode", SnapMode.FullScreen)
+
+    /**
+     * 是否启用陶瓦联机
+     */
+    val enableTerracotta = boolSetting("enableTerracotta", false)
+
+    /**
+     * 是否使用自定义 EasyTier 服务器节点
+     */
+    val enableTerracottaNodes = boolSetting("enableTerracottaNodes", false)
+
+    /**
+     * 陶瓦联机：自定义 EasyTier 服务器节点
+     */
+    val terracottaNodes = stringSetting("terracottaNodes", "")
+
+    /**
+     * 陶瓦联机公告版本号
+     */
+    val terracottaNoticeVer = intSetting("terracottaNoticeVer", -1)
+
+    /**
+     * 上次检查更新的时间戳
+     */
+    val lastUpgradeCheck = longSetting("lastUpgradeCheck", 0L)
+
+    /**
+     * 玩家结束运行游戏的次数
+     */
+    val finishedGame = intSetting("finishedGame", 0)
+
+    /**
+     * 是否在打开启动器时，根据特定的运行游戏次数，显示赞助支持弹窗
+     */
+    val showSponsorship = boolSetting("showSponsorship", true)
+
+    /**
+     * 搜索模组的初始搜索平台。
+     *
+     * 默认 Modrinth：官方 CurseForge 接口要 `x-api-key`，本构建没配（见 `BuildKeys.CURSEFORGE_API`），
+     * 一进去就是 403；Modrinth 免密钥、国内也通。用户仍可在设置里改回 CurseForge。
+     */
+    val searchModPlatform = enumSetting("searchModPlatform", Platform.MODRINTH)
+
+    /**
+     * 搜索整合包的初始搜索平台。默认 Modrinth，理由同上。
+     */
+    val searchModpackPlatform = enumSetting("searchModpackPlatform", Platform.MODRINTH)
+
+    /**
+     * 搜索资源包的初始搜索平台
+     */
+    val searchResourcePackPlatform = enumSetting("searchResourcePackPlatform", Platform.CURSEFORGE)
+
+    /**
+     * 搜索光影的初始搜索平台
+     */
+    val searchShadersPlatform = enumSetting("searchShadersPlatform", Platform.CURSEFORGE)
+
+    // ---- 内部状态（下面这些不是给用户在设置页里改的，是启动器自己记的账）
+
+    /**
+     * 最近一个真正面向用户的界面 Activity 的类名，崩溃后「重启」用它决定回到哪里。
+     *
+     * 写入方：`ZLApplication` 注册的 `ActivityLifecycleCallbacks`（每次 `onActivityResumed`
+     * 写一次，跳过 ErrorActivity / FatalErrorActivity 自己）。
+     * 读取方：`ErrorActivity` 的重启按钮。
+     *
+     * 为什么需要它：`ProcessPhoenix.triggerRebirth(context)` 不带 Intent 时会去查 manifest 里的
+     * launcher activity，而本项目曾经注册了两个 LAUNCHER（SplashActivity 与 Pcl2Activity），
+     * 查到哪个是不确定的。表现就是「在 PCL2 界面里玩，游戏崩了、点了重启，结果回到了
+     * SplashActivity 的 Java 环境解压页」。（第 98 轮起只剩一个 LAUNCHER，但记录本身
+     * 记的是「用户最后停在哪个界面」，仍然比靠 manifest 猜更准，所以保留。）
+     *
+     * 存类名字符串而不是 Class 引用，是因为 `:game` 子进程和主进程各有一份静态变量，
+     * 只有落盘才能跨进程、跨进程重启读得到。
+     */
+    val lastForegroundScreen = stringSetting("lastForegroundScreen", "")
+}

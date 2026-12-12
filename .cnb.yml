@@ -1,0 +1,10 @@
+main:
+  "crontab: 0 */6 * * *":
+    - name: sync-from-github
+      stages:
+        - name: pull upstream
+          image: tencentcom/git-sync
+          settings:
+            target_url: https://github.com/zuanxu53-hub/ZPCL-Launcher.git
+            auth_type: https
+            sync_mode: pull
