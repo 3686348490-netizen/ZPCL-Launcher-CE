@@ -55,7 +55,7 @@ object PclUpdateSources {
     private const val TIMEOUT_MS = 8000
 
     /** 官网兜底地址，与更新源探测（UpdateSourceProbe）用的是同一个。 */
-    private const val FALLBACK_BASE_URL = "https://zpclce.com"
+    private const val FALLBACK_BASE_URL = "https://github.com/3686348490-netizen/ZPCL-Launcher-CE"
 
     /**
      * 一条网盘入口。
