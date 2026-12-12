@@ -151,11 +151,11 @@ private const val UPDATE_TIMEOUT_MS = 60_000L
 /**
  * 官网兜底地址。
  *
- * `zpcl.fun` 是当前证书实际签发的域名（`zpcl.craftmc.cn` 会 301 过来）。编译期的
- * `url_home` 现在就是 `zpcl.fun`；仍保留这个常量作兜底，编译期配置被改错时
+ * `zpclce.com` 是 CE 版官网；上游原版为 `zpcl.fun`。编译期的
+ * `url_home` 现在就是 CE 官网；仍保留这个常量作兜底，编译期配置被改错时
  * 官网入口不会一起失效。
  */
-private const val FALLBACK_SITE_BASE = "https://zpcl.fun"
+private const val FALLBACK_SITE_BASE = "https://zpclce.com"
 
 /**
  * 用于记录启动器更新 ViewModel
@@ -254,9 +254,9 @@ class LauncherUpgradeViewModel: ViewModel() {
      * 官网候选地址。
      *
      * 这里有三个来源，按优先级：
-     *  1. [BuildKeys.URL_HOME] —— 编译期 `url_home`（当前写的是 `zpcl.fun`）；
+     *  1. [BuildKeys.URL_HOME] —— 编译期 `url_home`（当前写的是 CE 官网）；
      *  2. [PclRemoteContent.baseUrl] —— 运行期可被 MMKV 覆盖的那个站点根地址；
-     *  3. `https://zpcl.fun` —— 实测可用的正式域名兜底。
+     *  3. `https://zpclce.com` —— CE 官网兜底。
      *
      * 以前只认第 1 个：那个域名一旦连不上（换域名/端口被封），官网接口就永远失败，
      * 启动器只能回退 GitHub —— 而 GitHub 在国内又经常连不上，最后就是「有更新但下不了」。

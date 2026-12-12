@@ -17,7 +17,7 @@ ZPCL Launcher CE 是面向 Android 设备的 Minecraft: Java Edition 启动器�
 ## 下载
 
 安装包发布在 [GitHub Releases](https://github.com/zuanxu53-hub/ZPCL-Launcher/releases)，
-官网 <https://zpcl.fun> 提供同一批文件的镜像下载。
+官网 <https://zpclce.com> 提供同一批文件的镜像下载。
 
 | 附件 | 架构 | 适用设备 |
 |---|---|---|
@@ -178,7 +178,7 @@ export JAVA_HOME=/path/to/jdk17
 
 ## 版本与发布
 
-安装包以 **GitHub Release 附件**的形式发布，每个 Release 的正文注明它对应的源码 tag；官网 <https://zpcl.fun> 是对外的下载入口，`url_home` 也指向它。仓库仍跟踪部分构建所用的预编译依赖；它们不是启动器安装包，也不是源码，其来源与许可见 [第三方组件清单](docs/THIRD_PARTY.md)。
+安装包以 **GitHub Release 附件**的形式发布，每个 Release 的正文注明它对应的源码 tag；官网 <https://zpclce.com> 是对外的下载入口，`url_home` 也指向它。仓库仍跟踪部分构建所用的预编译依赖；它们不是启动器安装包，也不是源码，其来源与许可见 [第三方组件清单](docs/THIRD_PARTY.md)。
 
 **关于 CI：** 推送触发的 [构建工作流](.github/workflows/push_ci.yml) 只做 Debug 编译校验，不向 Debug 构建注入正版登录或 CurseForge 配置，也不上传 APK 产物。只有以 `Release` 变体调用时才使用仓库 Secrets；这类构建由维护者自己发起，不构成公开下载渠道。
 
