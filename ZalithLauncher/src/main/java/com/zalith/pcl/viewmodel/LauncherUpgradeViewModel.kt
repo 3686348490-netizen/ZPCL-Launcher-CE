@@ -189,7 +189,7 @@ class LauncherUpgradeViewModel: ViewModel() {
             val externals = if (probed?.siteAvailable == true) externalSources() else emptyList()
             val sources = probed?.sources.orEmpty() + externals
             sourceState = if (sources.isEmpty()) {
-                UpdateSourceState.Empty("官网和 GitHub 都没能在 4 秒内握手成功，换个网络再试。")
+                UpdateSourceState.Empty("GitHub 未能在 4 秒内握手成功，换个网络再试。")
             } else {
                 Logger.info(TAG, "可用更新源 ${sources.size} 个（官网可用=${probed?.siteAvailable}）：" +
                         sources.joinToString { "${it.name}(${it.kind})" })

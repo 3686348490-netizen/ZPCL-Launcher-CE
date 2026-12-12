@@ -97,7 +97,7 @@ object UpdateSourceProbe {
     private const val TIMEOUT_MS = 4_000
 
     private const val RELEASE_LATEST =
-        "https://api.github.com/repos/zuanxu53-hub/ZPCL-Launcher/releases/latest"
+        "https://api.github.com/repos/3686348490-netizen/ZPCL-Launcher-CE/releases/latest"
 
     /**
      * gh-proxy 反代前缀。
@@ -117,39 +117,17 @@ object UpdateSourceProbe {
      * @param siteBases 官网候选地址，按优先级排列。调用方负责去重与去尾斜杠。
      */
     suspend fun probeUpdate(siteBases: List<String>): UpdateSourceProbeResult = coroutineScope {
-        // 官网的多个候选地址是**互为容灾**的关系，不是并列选项：
-        // 三个都通时只留最快的那一个，否则会出现三条内容完全一样的「官网」。
-        val bestSite = siteBases
-            .map { base -> async(Dispatchers.IO) { probeSite(base) } }
-            .awaitAll()
-            .filterNotNull()
-            .minByOrNull { it.latencyMs }
-
-        if (bestSite == null) {
-            // 官网整体不可用：只给 GitHub（直连 + 加速）
-            val github = async(Dispatchers.IO) { probeGithub() }.await()
-            val proxy = if (github != null) {
-                async(Dispatchers.IO) { probeProxy(github.files) }.await()
-            } else {
-                null
-            }
-            return@coroutineScope UpdateSourceProbeResult(
-                siteAvailable = false,
-                sources = listOfNotNull(github, proxy).sortedBy { it.latencyMs },
-            )
-        }
-
-        // 官网可用：只列官网这一条。
-        // 但它转发的是 GitHub 直链时，再补一条加速通道 —— 那不是「另一个来源」，
-        // 只是同一条地址的反代；官网通、GitHub 被墙时，这条就是唯一的活路。
-        val proxy = if (bestSite.files.all { it.uri.startsWith("https://github.com/") }) {
-            async(Dispatchers.IO) { probeProxy(bestSite.files) }.await()
-        } else {
-            null
-        }
+        // 【ZPCL CE】启动器更新的下载链接只给 CE 自有 GitHub 仓库：
+        //   · 不再探测官网 `/api/apks`（那会给出 ZPCL 默认转发链接）；
+        //   · 不再探测 gh-proxy 加速源（加速链接）；
+        //   · siteAvailable 固定为 false，调用方因此也不会再追加官网的网盘/群入口。
+        // probeGithub() 的 RELEASE_LATEST 指向 CE 仓库，拿到的 asset.downloadUrl
+        // 就是 github.com/3686348490-netizen/ZPCL-Launcher-CE/releases/download/... 直链。
+        // 原来的官网/加速探测逻辑（probeSite / probeProxy）保留在下方备查，但不再调用。
+        val github = async(Dispatchers.IO) { probeGithub() }.await()
         UpdateSourceProbeResult(
-            siteAvailable = true,
-            sources = listOfNotNull(bestSite, proxy).sortedBy { it.latencyMs },
+            siteAvailable = false,
+            sources = listOfNotNull(github),
         )
     }
 
