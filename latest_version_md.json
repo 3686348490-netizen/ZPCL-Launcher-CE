@@ -1,6 +1,6 @@
 {
-  "code": 200113,
-  "version": "1.7.2",
+  "code": 200120,
+  "version": "1.7.3",
   "created_at": "2026-12-12T00:00:00Z",
   "default_cloud_drive": {
     "language": "NULL",
@@ -22,16 +22,16 @@
   "files": [],
   "default_body": {
     "language": "NULL",
-    "markdown": "这是 ZPCL Launcher Community Edition 的 1.7.2 版本。\n\n- 版本：1.7.2（versionCode 200113）\n- 包名：com.zpcl.launcher.ce\n- 覆盖安装即可升级，包名不变\n\n### 本次更新\n- 修复连续点击标题栏同一按钮时页面入场动画反复重播（闪烁/重影）的问题\n- 软件更新页「下载并安装」改为「检查更新」，与软件信息页同一套检查逻辑与弹窗\n- 屏蔽上游原版 ZPCL 的更新提示，更新检查改用 CE 自有 GitHub 仓库\n- 同步上游 ZPCL 1.5.9 的四项修复（着色器、SHA-1 校验、显示布局、MobileGL 渲染器）\n- 全局 CE 蓝配色与 PCL CE 风格界面、标题栏改造\n\n源码：https://github.com/3686348490-netizen/ZPCL-Launcher-CE\n"
+    "markdown": "这是 ZPCL Launcher Community Edition 的 1.7.3 版本。\n\n- 版本：1.7.3（versionCode 200120）\n- 包名：com.zpcl.launcher.ce\n- 覆盖安装即可升级，包名不变\n\n## 更改\n• 移除了关于与鸣谢里的检查更新按钮\n• 更改启动器默认控制布局\n• 更改部分ZL2默认UI为ZPCL默认UI全覆盖\n• 移除了旧版ZL2的启动器启动动画\n\n源码：https://github.com/3686348490-netizen/ZPCL-Launcher-CE\n"
   },
   "bodies": [
     {
       "language": "zh",
-      "markdown": "这是 ZPCL Launcher Community Edition 的 1.7.2 版本。\n\n- 版本：1.7.2（versionCode 200113）\n- 包名：com.zpcl.launcher.ce\n- 覆盖安装即可升级，包名不变\n\n### 本次更新\n- 修复连续点击标题栏同一按钮时页面入场动画反复重播（闪烁/重影）的问题\n- 软件更新页「下载并安装」改为「检查更新」，与软件信息页同一套检查逻辑与弹窗\n- 屏蔽上游原版 ZPCL 的更新提示，更新检查改用 CE 自有 GitHub 仓库\n- 同步上游 ZPCL 1.5.9 的四项修复（着色器、SHA-1 校验、显示布局、MobileGL 渲染器）\n- 全局 CE 蓝配色与 PCL CE 风格界面、标题栏改造\n\n源码：https://github.com/3686348490-netizen/ZPCL-Launcher-CE\n"
+      "markdown": "这是 ZPCL Launcher Community Edition 的 1.7.3 版本。\n\n- 版本：1.7.3（versionCode 200120）\n- 包名：com.zpcl.launcher.ce\n- 覆盖安装即可升级，包名不变\n\n## 更改\n• 移除了关于与鸣谢里的检查更新按钮\n• 更改启动器默认控制布局\n• 更改部分ZL2默认UI为ZPCL默认UI全覆盖\n• 移除了旧版ZL2的启动器启动动画\n\n源码：https://github.com/3686348490-netizen/ZPCL-Launcher-CE\n"
     },
     {
       "language": "en",
-      "markdown": "This is ZPCL Launcher Community Edition 1.7.2.\n\n- Version: 1.7.2 (versionCode 200113)\n- Package: com.zpcl.launcher.ce\n- Installs over the previous build; the package name is unchanged\n\n### Changes\n- Fixed repeated page-enter animation (flicker/ghosting) when tapping the same title-bar button repeatedly\n- Software Update page: replaced \"Download & Install\" with \"Check for Updates\", sharing the same check logic and dialog as Software Information\n- Suppressed upstream ZPCL update prompts; checks now use the CE GitHub repository\n- Synced the four fixes from upstream ZPCL 1.5.9\n- CE blue theme and PCL CE style interface\n- Source: https://github.com/3686348490-netizen/ZPCL-Launcher-CE\n"
+      "markdown": "This is ZPCL Launcher Community Edition 1.7.3.\n\n- Version: 1.7.3 (versionCode 200120)\n- Package: com.zpcl.launcher.ce\n- Installs over the previous build; the package name is unchanged\n\nChanges\n\n• Removed the check-for-updates button in the credits/acknowledgements section\n• Changed the launcher's default control layout\n• Changed some ZL2 default UI to be fully overridden by ZPCL default UI\n• Removed the legacy ZL2 launcher startup animation\n\nSource: https://github.com/3686348490-netizen/ZPCL-Launcher-CE\n"
     }
   ]
 }
