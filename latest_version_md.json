@@ -1,7 +1,7 @@
 {
-  "code": 200126,
-  "version": "1.7.4",
-  "created_at": "2026-12-14T00:00:00Z",
+  "code": 200136,
+  "version": "1.7.5",
+  "created_at": "2026-12-15T00:00:00Z",
   "default_cloud_drive": {
     "language": "NULL",
     "link": "https://github.com/3686348490-netizen/ZPCL-Launcher-CE",
@@ -22,16 +22,16 @@
   "files": [],
   "default_body": {
     "language": "NULL",
-    "markdown": "这是 ZPCL Launcher Community Edition 的 1.7.4 版本。\n\n- 版本：1.7.4（versionCode 200126）\n- 包名：com.zpcl.launcher.ce\n- 覆盖安装即可升级，包名不变\n\n## 更新\n新增了 Minecraft 版本更新提示，每发布一个正式版/快照版就会显示弹窗。\n\n## 更改\n• 控制布局设置全部适配深色模式\n• 现在启动器内置下载安装添加 GitHub Proxy 国内加速，安装不再缓慢\n\n源码：https://github.com/3686348490-netizen/ZPCL-Launcher-CE\n"
+    "markdown": "这是 ZPCL Launcher Community Edition 的 1.7.5 版本。\n\n- 版本：1.7.5（versionCode 200136）\n- 包名：com.zpcl.launcher.ce\n- 覆盖安装即可升级，包名不变\n\n## 更改\n• 移除了旧版本的账号编辑器\n• 更改了账号的修改皮肤的图标，littleskin编辑器铅笔图标和切换账号的图标\n\n## 重构\n• 重构启动器主题颜色，更像PCL CE\n• 重构Minecraft版本更新提示弹窗样式，以更像PCL与PCL CE\n\n源码：https://github.com/3686348490-netizen/ZPCL-Launcher-CE\n"
   },
   "bodies": [
     {
       "language": "zh",
-      "markdown": "这是 ZPCL Launcher Community Edition 的 1.7.4 版本。\n\n- 版本：1.7.4（versionCode 200126）\n- 包名：com.zpcl.launcher.ce\n- 覆盖安装即可升级，包名不变\n\n## 更新\n新增了 Minecraft 版本更新提示，每发布一个正式版/快照版就会显示弹窗。\n\n## 更改\n• 控制布局设置全部适配深色模式\n• 现在启动器内置下载安装添加 GitHub Proxy 国内加速，安装不再缓慢\n\n源码：https://github.com/3686348490-netizen/ZPCL-Launcher-CE\n"
+      "markdown": "这是 ZPCL Launcher Community Edition 的 1.7.5 版本。\n\n- 版本：1.7.5（versionCode 200136）\n- 包名：com.zpcl.launcher.ce\n- 覆盖安装即可升级，包名不变\n\n## 更改\n• 移除了旧版本的账号编辑器\n• 更改了账号的修改皮肤的图标，littleskin编辑器铅笔图标和切换账号的图标\n\n## 重构\n• 重构启动器主题颜色，更像PCL CE\n• 重构Minecraft版本更新提示弹窗样式，以更像PCL与PCL CE\n\n源码：https://github.com/3686348490-netizen/ZPCL-Launcher-CE\n"
     },
     {
       "language": "en",
-      "markdown": "This is ZPCL Launcher Community Edition 1.7.4.\n\n- Version: 1.7.4 (versionCode 200126)\n- Package: com.zpcl.launcher.ce\n- Installs over the previous build; the package name is unchanged\n\nUpdates\n\n· Added Minecraft version update notifications: a pop-up will appear each time a new release or snapshot version is published.\n\nChanges\n\n· All control layout settings now support dark mode.\n· The launcher's built-in download and installation now includes a GitHub proxy for faster access within China, so installation is no longer slow.\n\nSource: https://github.com/3686348490-netizen/ZPCL-Launcher-CE\n"
+      "markdown": "This is ZPCL Launcher Community Edition 1.7.5.\n\n- Version: 1.7.5 (versionCode 200136)\n- Package: com.zpcl.launcher.ce\n- Installs over the previous build; the package name is unchanged\n\nChanges\n\n· Removed the account editor from older versions.\n· Changed the icon for editing an account's skin, the pencil icon in the LittleSkin editor, and the icon for switching accounts.\n\nRefactoring\n\n· Refactored the launcher theme colors to look more like PCL CE.\n· Refactored the style of the Minecraft version update notification pop-up to look more like PCL and PCL CE.\n\nSource: https://github.com/3686348490-netizen/ZPCL-Launcher-CE\n"
     }
   ]
 }
