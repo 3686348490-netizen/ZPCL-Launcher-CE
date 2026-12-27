@@ -1,7 +1,7 @@
 {
-  "code": 200137,
-  "version": "1.7.5.1",
-  "created_at": "2026-12-15T00:00:00Z",
+  "code": 200138,
+  "version": "1.8.0",
+  "created_at": "2026-12-26T07:29:52Z",
   "default_cloud_drive": {
     "language": "NULL",
     "link": "https://github.com/3686348490-netizen/ZPCL-Launcher-CE",
@@ -22,16 +22,16 @@
   "files": [],
   "default_body": {
     "language": "NULL",
-    "markdown": "这是 ZPCL Launcher Community Edition 的 1.7.5.1 版本。\n\n- 版本：1.7.5.1（versionCode 200137）\n- 包名：com.zpcl.launcher.ce\n- 覆盖安装即可升级，包名不变\n\n## 修复\n• 修复了控制布局编辑器铅笔图标过小的问题\n\n源码：https://github.com/3686348490-netizen/ZPCL-Launcher-CE\n"
+    "markdown": "这是 ZPCL Launcher Community Edition 的最终版本 1.8.0（versionCode 200138）。\n\n- 版本：1.8.0（versionCode 200138）\n- 包名：com.zpcl.launcher.ce\n- 架构：arm64-v8a（纯 64 位）\n- 覆盖安装即可升级，包名不变\n\n## 更改\n• 控制布局编辑器自动缩放参考窗口尺寸，编辑预览按设备屏幕比例适配\n• 这是 ZPCL CE 的最后一次更新发布，此后不再发布新版本，后续开发转向 ZPCL Neo\n\n源码：https://github.com/3686348490-netizen/ZPCL-Launcher-CE\n"
   },
   "bodies": [
     {
       "language": "zh",
-      "markdown": "这是 ZPCL Launcher Community Edition 的 1.7.5.1 版本。\n\n- 版本：1.7.5.1（versionCode 200137）\n- 包名：com.zpcl.launcher.ce\n- 覆盖安装即可升级，包名不变\n\n## 修复\n• 修复了控制布局编辑器铅笔图标过小的问题\n\n源码：https://github.com/3686348490-netizen/ZPCL-Launcher-CE\n"
+      "markdown": "这是 ZPCL Launcher Community Edition 的最终版本 1.8.0（versionCode 200138）。\n\n- 版本：1.8.0（versionCode 200138）\n- 包名：com.zpcl.launcher.ce\n- 架构：arm64-v8a（纯 64 位）\n- 覆盖安装即可升级，包名不变\n\n## 更改\n• 控制布局编辑器自动缩放参考窗口尺寸，编辑预览按设备屏幕比例适配\n• 这是 ZPCL CE 的最后一次更新发布，此后不再发布新版本，后续开发转向 ZPCL Neo\n\n源码：https://github.com/3686348490-netizen/ZPCL-Launcher-CE\n"
     },
     {
       "language": "en",
-      "markdown": "This is ZPCL Launcher Community Edition 1.7.5.1.\n\n- Version: 1.7.5.1 (versionCode 200137)\n- Package: com.zpcl.launcher.ce\n- Installs over the previous build; the package name is unchanged\n\nFix\n\n· Fixed the issue where the control layout editor pencil icon was too small.\n\nSource: https://github.com/3686348490-netizen/ZPCL-Launcher-CE\n"
+      "markdown": "This is the final version of ZPCL Launcher Community Edition, 1.8.0 (versionCode 200138).\n\n- Version: 1.8.0 (versionCode 200138)\n- Package: com.zpcl.launcher.ce\n- ABI: arm64-v8a only\n- Installs over previous builds; the package name is unchanged\n\n## Changes\n· The control layout editor now auto-scales the reference window size to match the device screen\n· This is the final update release of ZPCL CE; development continues on ZPCL Neo\n\nSource: https://github.com/3686348490-netizen/ZPCL-Launcher-CE\n"
     }
   ]
 }
